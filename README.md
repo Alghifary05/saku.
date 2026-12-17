@@ -65,9 +65,11 @@ browser's desktop mode).
 
 ### Step 3: Connect Saku
 
-1. In Apps Script, choose **getConnectLink** in the function box at the top, then click **Run**.
-2. Look at the **Execution log** at the bottom. Copy the long link that starts with
-   `https://alghifary05.github.io/saku./#connect=`. Keep it private: it works like a password.
+1. Still in Apps Script, go to **Deploy > Manage deployments**. Under **Web app**, click **Copy**
+   next to the **URL** (it ends in `/exec`; not the Library URL).
+2. Go back to your **Sheet** tab and reload it. A **Saku** menu appears next to Help. Click
+   **Saku > Get connect link**, paste the URL, and click **OK**. Click **Copy link** in the box
+   that opens. Keep this link private: it works like a password.
 3. Get the link to your phone (for example, email it to yourself or use a notes app that syncs).
 4. Open **Saku from your home screen**, tap the **gear** (top right) > **Google Sheet**.
 5. Paste the link into **Link** and tap **Connect**. Saku shows **Synced just now**.

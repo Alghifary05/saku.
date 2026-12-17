@@ -67,10 +67,11 @@ The page reloads and looks like a computer screen. Pinch to zoom when things are
 
 ### Step 4: Get your connect link
 
-1. In the function box, choose **getConnectLink**, then tap **Run**.
-2. The **Execution log** at the bottom shows a long link starting with
-   `https://alghifary05.github.io/saku./#connect=`
-3. Press and hold to select the whole link, then **Copy**.
+1. Still in Apps Script, tap **Deploy > Manage deployments**. Under **Web app**, tap **Copy** next
+   to the **URL** (it ends in `/exec`; not the Library URL).
+2. Go back to your **Sheet** tab and reload it. A **Saku** menu appears at the top.
+3. Tap **Saku > Get connect link**, paste the URL, and tap **OK**.
+4. Tap **Copy link** in the box that opens.
 
 > Keep this link private. Anyone who has it can read and change your Saku data.
 
@@ -94,6 +95,8 @@ and loads from it every time you open the app.
 | The link opens the Google Sheets app | Press and hold the link > Open in Safari / Chrome. |
 | There's no **Extensions** menu | Desktop mode is off. Do Step 2 again. |
 | The Apps Script page is empty | You copied the Sheet before the code was added. Delete your copy and do Step 1 again. |
-| "The key doesn't match" | Run **getConnectLink** again and copy the new link. |
+| "The key doesn't match" | Use **Saku > Get connect link** again in your own copy and copy the new link. |
+| A sign-in page instead of `{"ok":false}` when you open the web app URL in Incognito | You copied a test link. Use the URL from **Deploy > Manage deployments > Web app**, or make a **New deployment** with access **Anyone**. |
+| No **Saku** menu | Reload the Sheet. Run **setup** first if you haven't. |
 | "Couldn't reach the script" | In Step 3.5, **Who has access** must be **Anyone**. Deploy again. |
 | It's too fiddly on a phone | Do Steps 1 to 4 on any computer, send the link to yourself, then do Step 5 on your phone. |

@@ -6,8 +6,9 @@
  * Setup (full steps in the README):
  * 1. Run setup() once. It makes the tabs Saku needs and writes your key in the log.
  * 2. Deploy > New deployment > Web app. Execute as: Me. Who has access: Anyone.
- * 3. Run getConnectLink() and open the link it logs: Saku connects by itself.
- *    Or paste that link (or the web app URL and key) into Saku > Settings > Google Sheet.
+ * 3. Reload the Sheet and use the new Saku menu > Get connect link. Paste your web app URL
+ *    (Deploy > Manage deployments > Web app > URL) and copy the link it shows into
+ *    Saku > Settings > Google Sheet.
  * 4. Optional: run turnOnEmailImport() to add purchase emails from your Gmail automatically.
  */
 
@@ -109,23 +110,69 @@ function setup() {
     props.setProperty('SAKU_KEY', key);
   }
   Logger.log('Your Saku key: ' + key);
-  Logger.log('Next: Deploy > New deployment > Web app (Execute as: Me, Who has access: Anyone), then run getConnectLink.');
+  Logger.log('Next: Deploy > New deployment > Web app (Execute as: Me, Who has access: Anyone). Then reload the Sheet and use Saku menu > Get connect link.');
+}
+
+/** Adds a "Saku" menu to the Sheet, so connecting needs no code editor. */
+function onOpen() {
+  SpreadsheetApp.getUi()
+    .createMenu('Saku')
+    .addItem('Get connect link', 'showConnectLink')
+    .addToUi();
+}
+
+/** Builds the connect link from the web app URL and this Sheet's key. */
+function connectLinkFor(url) {
+  var key = PropertiesService.getScriptProperties().getProperty('SAKU_KEY');
+  if (!key) throw new Error('Run setup() first (Extensions > Apps Script > pick setup > Run).');
+  url = String(url || '').trim();
+  if (!/^https:\/\/script\.google\.com\/.*\/exec$/.test(url)) {
+    throw new Error('That is not a web app URL. Copy it from Deploy > Manage deployments > Web app > URL. It ends in /exec.');
+  }
+  return APP_URL + '#connect=' + encodeURIComponent(url) + '&key=' + encodeURIComponent(key);
 }
 
 /**
- * Run after deploying. Logs a link that opens Saku and connects it to this Sheet in one tap.
- * Keep it private: anyone with the link can read and change your Saku data.
+ * Saku menu > Get connect link. Asks for the web app URL (Deploy > Manage deployments > Web app > URL)
+ * and shows the connect link to paste into Saku > Settings > Google Sheet.
+ * Keep the link private: anyone with it can read and change your Saku data.
+ */
+function showConnectLink() {
+  var ui = SpreadsheetApp.getUi();
+  var answer = ui.prompt(
+    'Connect Saku',
+    'Paste your Web app URL (Extensions > Apps Script > Deploy > Manage deployments > Web app > URL, ends in /exec):',
+    ui.ButtonSet.OK_CANCEL
+  );
+  if (answer.getSelectedButton() !== ui.Button.OK) return;
+  var link;
+  try {
+    link = connectLinkFor(answer.getResponseText());
+  } catch (err) {
+    ui.alert(err.message);
+    return;
+  }
+  PropertiesService.getScriptProperties().setProperty('SAKU_URL', answer.getResponseText().trim());
+  var html = HtmlService.createHtmlOutput(
+    '<div style="font-family:Arial,sans-serif;font-size:14px">' +
+      '<p>Copy this link and paste it in Saku: <b>Settings &gt; Google Sheet &gt; Link</b>, then tap <b>Connect</b>.</p>' +
+      '<textarea id="l" readonly style="width:100%;height:110px;font-size:12px">' + link + '</textarea>' +
+      '<p><button onclick="var t=document.getElementById(\'l\');t.select();document.execCommand(\'copy\');this.textContent=\'Copied\'">Copy link</button></p>' +
+      '<p style="color:#a00">Keep it private: anyone with this link can read and change your Saku data.</p>' +
+    '</div>'
+  ).setWidth(460).setHeight(300);
+  ui.showModalDialog(html, 'Your Saku connect link');
+}
+
+/**
+ * Same as the Saku menu, from the code editor. Google gives the editor a test URL that asks
+ * for sign-in, so this only works after the menu has saved your real web app URL once.
  */
 function getConnectLink() {
-  var key = PropertiesService.getScriptProperties().getProperty('SAKU_KEY');
-  if (!key) throw new Error('Run setup() first.');
-  var url = ScriptApp.getService().getUrl();
-  if (!url) throw new Error('Deploy this script as a web app first (Deploy > New deployment > Web app).');
-  url = url.replace(/\/dev$/, '/exec');
-  var link = APP_URL + '#connect=' + encodeURIComponent(url) + '&key=' + encodeURIComponent(key);
-  Logger.log('Web app URL: ' + url);
-  Logger.log('Saku key: ' + key);
-  Logger.log('Connect link (open it on your phone, or paste it in Saku > Settings > Google Sheet):\n' + link);
+  var url = PropertiesService.getScriptProperties().getProperty('SAKU_URL');
+  if (!url) throw new Error('Open your Sheet and use the Saku menu > Get connect link instead.');
+  var link = connectLinkFor(url);
+  Logger.log('Connect link (paste it in Saku > Settings > Google Sheet):\n' + link);
   return link;
 }
 
