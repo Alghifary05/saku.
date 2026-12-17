@@ -180,6 +180,17 @@ function applyToAccounts(accounts: Account[], tx: Transaction, sign: 1 | -1): Ac
   })
 }
 
+/* ---------- Edits, for anything that learns from how the person corrects entries ---------- */
+type EditListener = (before: Transaction, after: Transaction) => void
+const editListeners = new Set<EditListener>()
+/** Called after every saved edit of a transaction, with the version before and after. Returns an unsubscribe. */
+export function onTransactionEdited(l: EditListener) {
+  editListeners.add(l)
+  return () => {
+    editListeners.delete(l)
+  }
+}
+
 export const actions = {
   /** Editing an existing account's balance by hand also records the difference as an Adjustment transaction. */
   saveAccount(account: Account) {
@@ -232,6 +243,7 @@ export const actions = {
     const waiting = tx.imported && !tx.imported.reviewed
     const retitled = ruleKey(old.title) !== ruleKey(tx.title)
     set(waiting ? next : teach(next, tx, retitled || old.categoryId !== tx.categoryId, retitled || ruleKey(old.note) !== ruleKey(tx.note)))
+    editListeners.forEach((l) => l(old, tx))
   },
   /** The ✓ on an imported entry: hides its Edit and ✓ buttons. Balances already moved on import. */
   confirmImported(id: string) {
