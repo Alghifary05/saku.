@@ -45,6 +45,9 @@ your copy.
 
 ### Step 2: Turn on the script
 
+> **The Google Sheets app on a phone has no Extensions menu**, so you can't reach the script there.
+> Use a computer, or a phone browser in desktop mode (see the [phone guide](docs/phone-setup.md)).
+
 Easiest on a computer. On a phone, follow the [phone guide](docs/phone-setup.md) (it uses the
 browser's desktop mode).
 
@@ -62,18 +65,16 @@ browser's desktop mode).
 
 ### Step 3: Connect Saku
 
-In Apps Script, pick the `getConnectLink` function and click **Run**. The **Execution log** shows a
-**connect link** that starts with `https://alghifary05.github.io/saku./#connect=`.
+1. In Apps Script, choose **getConnectLink** in the function box at the top, then click **Run**.
+2. Look at the **Execution log** at the bottom. Copy the long link that starts with
+   `https://alghifary05.github.io/saku./#connect=`. Keep it private: it works like a password.
+3. Get the link to your phone (for example, email it to yourself or use a notes app that syncs).
+4. Open **Saku from your home screen**, tap the **gear** (top right) > **Google Sheet**.
+5. Paste the link into **Link** and tap **Connect**. Saku shows **Synced just now**.
 
-- **Automatically:** open that link on your **Android phone or computer**. Saku opens and connects
-  by itself, then pulls in everything from the Sheet.
-- **Manually (and on iPhone/iPad):** copy the link. Open Saku, go to **Settings > Google Sheet**,
-  paste it into **Link**, and tap **Connect**. You can also paste the web app URL and key
-  separately; both are in the same log.
-
-> **iPhone tip:** a Saku icon on your home screen keeps its own storage, separate from Safari. So
-> connect from inside the home screen app (Settings > Google Sheet), not by opening the link in
-> Safari.
+> On a computer or Android you can also just open the link: Saku opens and connects by itself.
+> On iPhone, always paste it inside the home screen app, because the home screen app keeps its
+> own data, separate from Safari.
 
 Do this on every device you use. Saku syncs when it opens, when you come back to it, and shortly
 after every change.
@@ -122,6 +123,11 @@ npm run build    # build into dist/
 
 Every push to `main` is built and published to GitHub Pages by
 [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml).
+
+**Putting the script into the template (maintainer):** on a computer, open the template Sheet in
+Chrome or Safari > **Extensions > Apps Script**. Delete what's in `Code.gs`, open
+[`apps-script/Code.gs`](apps-script/Code.gs) on GitHub, click **Copy raw file** (the copy icon
+above the code), paste, and press **Ctrl+S** / **Cmd+S**. Don't run anything there.
 
 When `apps-script/Code.gs` changes, paste the new version into the
 [template Sheet](https://docs.google.com/spreadsheets/d/1Ydj3MfNjMAoxz9ngdfgv7IYG4WQ4SOwpnUQT5D_E5b8/edit)
