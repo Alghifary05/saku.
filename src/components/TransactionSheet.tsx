@@ -10,6 +10,7 @@ import { AccountGroups } from './AccountPickerSheet'
 import { CategoryGlyph } from './CategoryGlyph'
 import { CategorySheet } from './CategorySheet'
 import { Sheet } from './Sheet'
+import { suggest } from '../rules'
 
 type Mode = CategoryKind | 'transfer'
 /** Which chooser sheet is open over the entry screen. 'target' is the right box: a category, or another account for a transfer. */
@@ -66,7 +67,7 @@ function showAmount(raw: string, currency: Currency) {
 
 /** With `editing`, opens straight on the entry screen filled in from that transaction, and saving replaces it. */
 export function TransactionSheet({ open, onClose, editing = null }: { open: boolean; onClose: () => void; editing?: Transaction | null }) {
-  const { accounts, categories, settings, budgets } = useStore()
+  const { accounts, categories, settings, budgets, rules } = useStore()
   const [step, setStep] = useState<'pick' | 'enter'>('pick')
   const [mode, setMode] = useState<Mode>('expense')
   const [panel, setPanel] = useState<Panel>('keypad')
@@ -80,6 +81,8 @@ export function TransactionSheet({ open, onClose, editing = null }: { open: bool
   const [raw, setRaw] = useState('')
   const [note, setNote] = useState('')
   const [title, setTitle] = useState('')
+  /** A note Saku filled in from what it learned for the title, taken back out if the title changes. */
+  const autoNote = useRef('')
   /** Null means "now": the time is taken when saving. */
   const [when, setWhen] = useState<number | null>(null)
   /** A currency picked for this transaction; null follows the account's currency. */
@@ -101,6 +104,7 @@ export function TransactionSheet({ open, onClose, editing = null }: { open: bool
     setRaw('')
     setNote('')
     setTitle('')
+    autoNote.current = ''
     setWhen(null)
     setCurPick(null)
     setOffTrips([])
@@ -116,7 +120,9 @@ export function TransactionSheet({ open, onClose, editing = null }: { open: bool
       setToId(t.toAccountId ?? '')
       setRaw(String(Math.abs(t.amount)))
       setNote(t.note)
-      setTitle(t.title)
+      // A title that was just the category's name stays empty, so it follows a new category.
+      const named = t.kind === 'transfer' ? 'Transfer' : categories.find((c) => c.id === t.categoryId)?.name
+      setTitle(t.title === named ? '' : t.title)
       setWhen(t.at)
       setCurPick(t.currency)
       setOffTrips(t.notTrips ?? [])
@@ -148,6 +154,15 @@ export function TransactionSheet({ open, onClose, editing = null }: { open: bool
     const keep = editing?.imported ? { imported: editing.imported } : {}
     const commit = (tx: Transaction) => (editing ? actions.updateTransaction(tx) : actions.addTransaction(tx))
     if (isTransfer && toAccount) {
+      // An edit that leaves the money untouched keeps what actually arrived, instead of reconverting at today's rate.
+      const same =
+        editing?.kind === 'transfer' &&
+        editing.toAmount !== undefined &&
+        editing.accountId === account.id &&
+        editing.toAccountId === toAccount.id &&
+        editing.amount === value &&
+        editing.currency === currency &&
+        editing.toCurrency === toAccount.currency
       commit({
         ...keep,
         id,
@@ -160,7 +175,7 @@ export function TransactionSheet({ open, onClose, editing = null }: { open: bool
         accountId: account.id,
         toAccount: toAccount.name,
         toAccountId: toAccount.id,
-        toAmount: toValue,
+        toAmount: same && editing?.toAmount !== undefined ? editing.toAmount : toValue,
         toCurrency: toAccount.currency,
         at,
       })
@@ -198,6 +213,16 @@ export function TransactionSheet({ open, onClose, editing = null }: { open: bool
     return () => window.removeEventListener('keydown', on)
   })
 
+  // Typing a title Saku has learned a note for fills the note in, unless you already wrote one.
+  const changeTitle = (text: string) => {
+    setTitle(text)
+    if (isTransfer) return
+    const learned = suggest(rules, categories, text, mode === 'income').note ?? ''
+    if (note.trim() && note !== autoNote.current) return
+    autoNote.current = learned
+    setNote(learned)
+  }
+
   const pickCategory = (c: Category) => {
     setCategoryId(c.id)
     setPanel('keypad')
@@ -226,7 +251,8 @@ export function TransactionSheet({ open, onClose, editing = null }: { open: bool
     setTargetTab(isTransfer ? 'account' : 'category')
     setPanel('target')
   }
-  const heading = step === 'pick' ? (editing ? 'Edit transaction' : 'New transaction') : isTransfer ? 'Transfer' : mode === 'income' ? 'Income' : 'Expense'
+  const kindName = isTransfer ? 'Transfer' : mode === 'income' ? 'Income' : 'Expense'
+  const heading = step === 'pick' ? (editing ? 'Edit transaction' : 'New transaction') : editing ? `Edit ${kindName.toLowerCase()}` : kindName
 
   const openTimePicker = () => {
     try {
@@ -464,7 +490,7 @@ export function TransactionSheet({ open, onClose, editing = null }: { open: bool
               <span className="visually-hidden">Title</span>
               <input
                 value={title}
-                onChange={(e) => setTitle(e.target.value)}
+                onChange={(e) => changeTitle(e.target.value)}
                 placeholder={`Title, e.g. ${isTransfer ? 'Savings top-up' : isIncome ? 'December salary' : 'Nasi padang'}`}
                 autoComplete="off"
                 enterKeyHint="done"

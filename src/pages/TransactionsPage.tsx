@@ -65,6 +65,10 @@ export function TransactionsPage({ onEdit }: { onEdit: (t: Transaction) => void 
     window.clearTimeout(toastTimer.current)
     toastTimer.current = window.setTimeout(() => setDeleted(null), 4500)
   }
+  const edit = (t: Transaction) => {
+    setOpenId(null)
+    onEdit(t)
+  }
   const undo = () => {
     if (deleted) actions.restoreTransaction(deleted)
     window.clearTimeout(toastTimer.current)
@@ -154,6 +158,8 @@ export function TransactionsPage({ onEdit }: { onEdit: (t: Transaction) => void 
                 onOpen={() => setOpenId(t.id)}
                 onClose={closeRow}
                 onDelete={() => remove(t.id)}
+                // Balance adjustments are changed from the account itself, so they have no editor.
+                onEdit={adjustment || t.sample ? undefined : () => edit(t)}
               >
                 <div className="tx">
                   <CategoryGlyph category={category} transfer={transfer} adjustment={adjustment} size={40} />
@@ -184,7 +190,7 @@ export function TransactionsPage({ onEdit }: { onEdit: (t: Transaction) => void 
                   </span>
                   {t.imported && !t.imported.reviewed ? (
                     <span className="tx-actions">
-                      <button type="button" className="tx-act" onClick={() => onEdit(t)} aria-label={`Edit ${t.title}`}>
+                      <button type="button" className="tx-act" onClick={() => edit(t)} aria-label={`Edit ${t.title}`}>
                         <Pencil size={18} aria-hidden="true" />
                       </button>
                       <button type="button" className="tx-act is-ok" onClick={() => actions.confirmImported(t.id)} aria-label={`Confirm ${t.title}`}>

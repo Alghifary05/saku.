@@ -1,4 +1,4 @@
-import { Check, ChevronLeft, ChevronRight, Plus, Shapes, Sheet as SheetIcon } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Plus, Shapes, Sheet as SheetIcon, Sparkles } from 'lucide-react'
 import { useState, useLayoutEffect } from 'react'
 import { convert, formatNumber } from '../format'
 import { CurrencySelect } from './CurrencySelect'
@@ -9,13 +9,14 @@ import { CategorySheet } from './CategorySheet'
 import { Sheet } from './Sheet'
 import { SheetSyncPage } from './SheetSyncPage'
 import { AppIconPage } from './AppIconPage'
+import { LearnedPage } from './LearnedPage'
 import { iconSrc, useAppIcon } from '../appIcon'
 import { useSync } from '../sync'
 
 /** Settings with an iOS-style push to sub-pages, starting with Categories. */
 export function SettingsSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { settings, categories } = useStore()
-  const [page, setPage] = useState<'main' | 'categories' | 'sheet' | 'icon'>('main')
+  const { settings, categories, rules } = useStore()
+  const [page, setPage] = useState<'main' | 'categories' | 'learned' | 'sheet' | 'icon'>('main')
   const appIcon = useAppIcon()
   const sync = useSync()
   const [kind, setKind] = useState<CategoryKind>('expense')
@@ -33,7 +34,7 @@ export function SettingsSheet({ open, onClose }: { open: boolean; onClose: () =>
       <Sheet
         open={open}
         onClose={done}
-        title={page === 'main' ? 'Settings' : page === 'sheet' ? 'Google Sheet' : page === 'icon' ? 'App icon' : 'Categories'}
+        title={page === 'main' ? 'Settings' : page === 'sheet' ? 'Google Sheet' : page === 'icon' ? 'App icon' : page === 'learned' ? 'Learned' : 'Categories'}
         leading={
           page !== 'main' && (
             <button type="button" className="glass-btn" onClick={() => setPage('main')} aria-label="Back to Settings">
@@ -82,6 +83,18 @@ export function SettingsSheet({ open, onClose }: { open: boolean; onClose: () =>
                 </button>
               </li>
               <li>
+                <button type="button" className="row row-compact" onClick={() => setPage('learned')}>
+                  <span className="cat-glyph" style={{ width: 32, height: 32, background: '#C99412' }} aria-hidden="true">
+                    <Sparkles size={16} />
+                  </span>
+                  <span className="row-main">
+                    <span className="row-name">Learned</span>
+                  </span>
+                  <span className="row-count">{rules.filter((r) => r.category.value || r.note.value).length}</span>
+                  <ChevronRight className="row-chevron" size={18} aria-hidden="true" />
+                </button>
+              </li>
+              <li>
                 <button type="button" className="row row-compact" onClick={() => setPage('sheet')}>
                   <span className="cat-glyph" style={{ width: 32, height: 32, background: '#2E9E4F' }} aria-hidden="true">
                     <SheetIcon size={16} />
@@ -108,6 +121,8 @@ export function SettingsSheet({ open, onClose }: { open: boolean; onClose: () =>
           <SheetSyncPage />
         ) : page === 'icon' ? (
           <AppIconPage />
+        ) : page === 'learned' ? (
+          <LearnedPage />
         ) : (
           <div className="form push" data-dir="forward" key="categories">
             <div className="segmented segmented-wide" role="radiogroup" aria-label="Category type">

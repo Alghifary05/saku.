@@ -21,6 +21,7 @@ var TABLES = {
   categories: 'Categories',
   goals: 'Goals',
   budgets: 'Budgets',
+  rules: 'Rules',
 };
 
 /** The columns of every tab. setup() creates any tab that is missing with these headers. */
@@ -31,6 +32,8 @@ var HEADERS = {
   Categories: ['ID', 'Name', 'Updated', 'Deleted', 'Data'],
   Budgets: ['ID', 'Name', 'Updated', 'Deleted', 'Data'],
   Goals: ['ID', 'Name', 'Updated', 'Deleted', 'Data'],
+  /** What Saku learned from your edits: after 3 times the same category (6 for a note) for a title, it fills it in. */
+  Rules: ['ID', 'Title', 'Category', 'Note', 'Learning', 'Updated', 'Deleted', 'Data'],
   Settings: ['Key', 'Value', 'Updated'],
 };
 
@@ -216,7 +219,7 @@ function doPost(e) {
     var push = body.push || {};
     var out = { ok: true, tables: {}, settings: [], inbox: [] };
     Object.keys(TABLES).forEach(function (t) {
-      var sheet = ss.getSheetByName(TABLES[t]);
+      var sheet = ensureSheet(ss, TABLES[t]);
       if (push[t] && push[t].length) upsert(sheet, push[t]);
       out.tables[t] = readTable(sheet);
     });
@@ -230,6 +233,16 @@ function doPost(e) {
   } finally {
     lock.releaseLock();
   }
+}
+
+/** A tab Saku needs, made with its headers if it's missing (e.g. Rules, added after your Sheet was set up). */
+function ensureSheet(ss, name) {
+  var sheet = ss.getSheetByName(name);
+  if (sheet) return sheet;
+  sheet = ss.insertSheet(name);
+  sheet.getRange(1, 1, 1, HEADERS[name].length).setValues([HEADERS[name]]).setFontWeight('bold');
+  sheet.setFrozenRows(1);
+  return sheet;
 }
 
 /** Every row as an object keyed by its header. */
