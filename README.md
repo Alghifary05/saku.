@@ -34,30 +34,24 @@ Connect a Google Sheet **that you own** and your data is backed up and the same 
 There is no Saku server, and nobody else can see your data. You only do this once, and it takes
 about 5 minutes on a computer.
 
-### Step 1: Make your Sheet
+### Step 1: Copy the Saku Sheet
 
-Pick one:
+**[➜ Make a copy of the Saku Sheet](https://docs.google.com/spreadsheets/d/1Ydj3MfNjMAoxz9ngdfgv7IYG4WQ4SOwpnUQT5D_E5b8/copy)**
 
-- **From the template (recommended):** download
-  [`template/Saku-template.xlsx`](template/Saku-template.xlsx), go to
-  [Google Sheets](https://sheets.google.com) > **File > Import > Upload**, pick the file, and choose
-  **Replace spreadsheet** (or open a blank Sheet first). It already has every tab and the default
-  categories.
-- **From a blank Sheet:** go to [sheets.new](https://sheets.new). Step 2 creates the tabs and
-  categories for you.
+Sign in to Google, then tap **Make a copy**. You get your own Sheet with every tab, the default
+categories and the Saku script already inside. Name it something like `Saku`. Nobody else can see
+your copy.
 
-Name it something like `Saku`.
+### Step 2: Turn on the script
 
-### Step 2: Add the script
+Do this on a computer (Apps Script doesn't work well on a phone).
 
-1. In your Sheet open **Extensions > Apps Script**. Delete any code that's there, copy everything in
-   [`apps-script/Code.gs`](apps-script/Code.gs), paste it in, and click **Save** (the disk icon).
+1. In your copy open **Extensions > Apps Script**. The code is already there.
 2. At the top, pick the `setup` function and click **Run**.
    - Google asks for permission. Click **Review permissions** and pick your account.
    - If you see "Google hasn't verified this app", click **Advanced** > **Go to Saku (unsafe)**.
-     This is normal: the "app" is the code you just pasted, running in your own account.
-   - `setup` adds any missing tabs (Transactions, Accounts, Inbox, Categories, Budgets, Goals,
-     Settings), fills in the default categories, and creates your private **Saku key**.
+     This is normal: the "app" is the Saku script in your own copy, running in your own account.
+   - `setup` creates your private **Saku key**.
 3. Click **Deploy > New deployment**, click the gear icon > **Web app**, and set:
    - Execute as: **Me**
    - Who has access: **Anyone**
@@ -127,6 +121,11 @@ npm run build    # build into dist/
 Every push to `main` is built and published to GitHub Pages by
 [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml).
 
+When `apps-script/Code.gs` changes, paste the new version into the
+[template Sheet](https://docs.google.com/spreadsheets/d/1Ydj3MfNjMAoxz9ngdfgv7IYG4WQ4SOwpnUQT5D_E5b8/edit)
+(Extensions > Apps Script) so new copies get it. Existing copies keep their old code until their
+owner pastes the new one. Don't run `setup` in the template itself.
+
 Want your own copy of Saku? Fork this repo, open **Settings > Pages** in your fork, set Source to
 **GitHub Actions**, and push. Your app will be at `https://<username>.github.io/<repo-name>/`.
 
@@ -138,5 +137,5 @@ Layout:
 | `src/sync.ts` | Sync with the Google Sheet |
 | `src/rates.ts` | Exchange rates (open.er-api.com, Frankfurter as fallback) |
 | `apps-script/Code.gs` | The Google Sheet script: setup, sync, connect link and email check |
-| `template/Saku-template.xlsx` | Sheet template with every tab and the default categories |
+| `template/Saku-template.xlsx` | Same tabs as the copy-link Sheet, for importing by hand (it can't carry the script, so paste `Code.gs` yourself) |
 | `docs/` | Extra guides |
