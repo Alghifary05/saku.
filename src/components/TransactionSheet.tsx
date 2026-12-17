@@ -1,7 +1,7 @@
 import { ArrowUpDown, CalendarDays, Check, ChevronLeft, ChevronRight, ChevronsUpDown, Delete, NotebookPen, Pencil, Plane, Plus, Shapes, X } from 'lucide-react'
-import { Fragment, useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState, useLayoutEffect } from 'react'
 import { mainCategories, mainCategoryId, subcategories, type Category, type CategoryKind } from '../categories'
-import { SYMBOL, convert, formatMoney, formatTyping, hiddenMoney } from '../format'
+import { CURRENCIES, CURRENCY_INFO, SYMBOL, convert, formatCanonical, formatMoney, hiddenMoney } from '../format'
 import { actions, newId, useStore } from '../store'
 import type { Transaction } from '../transactions'
 import type { Account, Currency } from '../types'
@@ -47,7 +47,6 @@ const inputDateTime = (t: number) => {
   return `${inputDate(t)}T${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
 
-const DECIMAL: Record<Currency, string> = { IDR: ',', USD: '.' }
 const MAX_DIGITS = 12
 
 /** Keypad text is kept as plain digits with "." for decimals, e.g. "45000" or "11.9". */
@@ -62,10 +61,7 @@ function press(raw: string, key: string): string {
 }
 
 function showAmount(raw: string, currency: Currency) {
-  const [whole, frac] = raw.split('.')
-  const w = formatTyping(whole || '0', 'IDR') // dots between thousands
-  const grouped = currency === 'USD' ? w.replace(/\./g, ',') : w
-  return frac === undefined ? grouped : `${grouped}${DECIMAL[currency]}${frac}`
+  return formatCanonical(raw || '0', currency)
 }
 
 /** With `editing`, opens straight on the entry screen filled in from that transaction, and saving replaces it. */
@@ -95,7 +91,7 @@ export function TransactionSheet({ open, onClose, editing = null }: { open: bool
   /** The main category whose subcategories are showing in a picker. '' = all closed. */
   const [openParent, setOpenParent] = useState<string | null>(null)
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!open) return
     setStep('pick')
     setPanel('keypad')
@@ -134,7 +130,7 @@ export function TransactionSheet({ open, onClose, editing = null }: { open: bool
   const isTransfer = mode === 'transfer'
   const currency: Currency = curPick ?? account?.currency ?? 'IDR'
   const value = Number.parseFloat(raw) || 0
-  const toValue = toAccount ? convert(value, currency, toAccount.currency, settings.usdRate) : 0
+  const toValue = toAccount ? convert(value, currency, toAccount.currency, settings) : 0
   const canSave = !!account && value > 0 && (isTransfer ? !!toAccount && toAccount.id !== account.id : !!category)
 
   const key = (k: string) => setRaw((r) => press(r, k))
@@ -382,8 +378,8 @@ export function TransactionSheet({ open, onClose, editing = null }: { open: bool
               <button
                 type="button"
                 className="entry-currency"
-                onClick={() => setCurPick(currency === 'IDR' ? 'USD' : 'IDR')}
-                aria-label={`Currency: ${currency === 'IDR' ? 'Rupiah' : 'US dollar'}. Tap to switch`}
+                onClick={() => setCurPick(CURRENCIES[(CURRENCIES.indexOf(currency) + 1) % CURRENCIES.length])}
+                aria-label={`Currency: ${CURRENCY_INFO[currency].name}. Tap to switch`}
               >
                 {SYMBOL[currency]}
                 <ChevronsUpDown size={14} aria-hidden="true" />
@@ -394,7 +390,7 @@ export function TransactionSheet({ open, onClose, editing = null }: { open: bool
             </div>
             {account && currency !== account.currency && value > 0 && (
               <p className="entry-convert">
-                {account.name} {isIncome ? 'gets' : 'pays'} {formatMoney(convert(value, currency, account.currency, settings.usdRate), account.currency)} at your rate
+                {account.name} {isIncome ? 'gets' : 'pays'} {formatMoney(convert(value, currency, account.currency, settings), account.currency)} at your rate
               </p>
             )}
             {isTransfer && toAccount && toAccount.currency !== currency && value > 0 && (
@@ -535,7 +531,7 @@ export function TransactionSheet({ open, onClose, editing = null }: { open: bool
                 0
               </button>
               <button type="button" className="key" onClick={() => key('dec')} aria-label="Decimal point">
-                {DECIMAL[currency]}
+                {CURRENCY_INFO[currency].decimal}
               </button>
             </div>
           </div>

@@ -1,4 +1,4 @@
-export type Currency = 'IDR' | 'USD'
+export type Currency = 'IDR' | 'USD' | 'EUR'
 
 export type AccountType = 'bank' | 'ewallet' | 'cash' | 'savings' | 'investment' | 'credit'
 
@@ -20,6 +20,8 @@ export interface Settings {
   displayCurrency: Currency
   /** Rupiah per 1 US dollar, set by the user. */
   usdRate: number
+  /** Rupiah per 1 euro, kept in step with the market like usdRate. */
+  eurRate?: number
   hideAmounts: boolean
 }
 

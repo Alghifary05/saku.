@@ -92,7 +92,9 @@ export function Lens({ sourceRef, mirror, width, height, radius, className, chil
       if (!src || !lens || !m) return
       const s = src.getBoundingClientRect()
       const l = lens.getBoundingClientRect()
-      m.style.width = `${s.width}px`
+      // Only touch width when it really changes: a width write makes the whole mirror lay out again.
+      const w = `${s.width}px`
+      if (m.style.width !== w) m.style.width = w
       m.style.transform = `translate3d(${s.left - l.left + MARGIN}px, ${s.top - l.top + MARGIN}px, 0)`
     }
     sync()
@@ -117,8 +119,8 @@ export function Lens({ sourceRef, mirror, width, height, radius, className, chil
       <svg className="lens-defs" width="0" height="0" aria-hidden="true">
         <filter id={filterId} x="0" y="0" width={W} height={H} filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" colorInterpolationFilters="sRGB">
           <feImage href={map} x="0" y="0" width={W} height={H} preserveAspectRatio="none" result="map" />
-          <feDisplacementMap in="SourceGraphic" in2="map" scale={MARGIN * 1.9} xChannelSelector="R" yChannelSelector="G" result="bent" />
-          <feGaussianBlur in="bent" stdDeviation="1.6" />
+          {/* No blur pass after the bend: it doubled the filter's cost on every scroll frame for a barely visible softening. */}
+          <feDisplacementMap in="SourceGraphic" in2="map" scale={MARGIN * 1.9} xChannelSelector="R" yChannelSelector="G" />
         </filter>
       </svg>
       <div className="lens-stage" style={{ width: W, height: H, left: -MARGIN, top: -MARGIN, filter: `url(#${filterId})` }} aria-hidden="true" inert>

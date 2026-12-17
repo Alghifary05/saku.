@@ -25,10 +25,10 @@ function moved(goal: SavingsGoal, txs: Transaction[], from: number, settings: Se
   for (const t of txs) {
     if (t.sample || t.kind !== 'transfer' || t.at < from) continue
     if (t.toAccountId === goal.accountId) {
-      const v = t.toAmount !== undefined && t.toCurrency ? convert(t.toAmount, t.toCurrency, goal.currency, settings.usdRate) : convert(t.amount, t.currency, goal.currency, settings.usdRate)
+      const v = t.toAmount !== undefined && t.toCurrency ? convert(t.toAmount, t.toCurrency, goal.currency, settings) : convert(t.amount, t.currency, goal.currency, settings)
       sum += v
     }
-    if (t.accountId === goal.accountId) sum -= convert(t.amount, t.currency, goal.currency, settings.usdRate)
+    if (t.accountId === goal.accountId) sum -= convert(t.amount, t.currency, goal.currency, settings)
   }
   return sum
 }
@@ -37,7 +37,7 @@ function moved(goal: SavingsGoal, txs: Transaction[], from: number, settings: Se
 function payIn(goal: SavingsGoal, txs: Transaction[], from: number, to: number, categories: Category[], settings: Settings) {
   const currency = goal.currency
   return txs
-    .filter((t) => !t.sample && t.at >= from && t.at < to && isSalary(t, categories) && (!goal.payCategoryId || t.categoryId === goal.payCategoryId)).reduce((s, t) => s + convert(t.amount, t.currency, currency, settings.usdRate), 0)
+    .filter((t) => !t.sample && t.at >= from && t.at < to && isSalary(t, categories) && (!goal.payCategoryId || t.categoryId === goal.payCategoryId)).reduce((s, t) => s + convert(t.amount, t.currency, currency, settings), 0)
 }
 
 export function periodStartFor(rhythm: SavingsGoal['rhythm'], pays: number[], createdAt: number) {

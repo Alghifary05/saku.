@@ -12,7 +12,7 @@ const updatedFmt = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'sh
 function formatRate(v: number, main: RateCode) {
   if (main === 'IDR') return `Rp${new Intl.NumberFormat('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v)}`
   const sym = main === 'USD' ? '$' : '€'
-  return `${sym}${new Intl.NumberFormat('en-US', { minimumFractionDigits: v < 1 ? 4 : 2, maximumFractionDigits: v < 1 ? 4 : 2 }).format(v)}`
+  return `${sym}${new Intl.NumberFormat(main === 'EUR' ? 'de-DE' : 'en-US', { minimumFractionDigits: v < 1 ? 4 : 2, maximumFractionDigits: v < 1 ? 4 : 2 }).format(v)}`
 }
 
 /** Exchange rates under the Report: each other currency, priced in the main (display) currency. */
@@ -45,7 +45,7 @@ export function RatesCard() {
       <div className="card rates-card">
         <div className="rates-row rates-headrow">
           <span>Currency</span>
-          <span>Rate in {main === 'IDR' ? 'Rupiah' : 'US dollars'}</span>
+          <span>Rate in {main === 'IDR' ? 'Rupiah' : main === 'EUR' ? 'euros' : 'US dollars'}</span>
         </div>
         {rates ? (
           rows.map((c) => {

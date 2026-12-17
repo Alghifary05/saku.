@@ -1,9 +1,9 @@
 import { Check, ChevronLeft, ChevronRight, Plus, Shapes, Sheet as SheetIcon } from 'lucide-react'
-import { useEffect, useState } from 'react'
-import { formatNumber } from '../format'
+import { useState, useLayoutEffect } from 'react'
+import { convert, formatNumber } from '../format'
+import { CurrencySelect } from './CurrencySelect'
 import { actions, useStore } from '../store'
 import { mainCategories, subcategories, type Category, type CategoryKind } from '../categories'
-import type { Currency } from '../types'
 import { CategoryGlyph } from './CategoryGlyph'
 import { CategorySheet } from './CategorySheet'
 import { Sheet } from './Sheet'
@@ -20,7 +20,7 @@ export function SettingsSheet({ open, onClose }: { open: boolean; onClose: () =>
   const sync = useSync()
   const [kind, setKind] = useState<CategoryKind>('expense')
   const [editor, setEditor] = useState<{ open: boolean; category: Category | null; kind: CategoryKind; parent?: string }>({ open: false, category: null, kind: 'expense' })
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (open) setPage('main')
   }, [open])
 
@@ -55,20 +55,18 @@ export function SettingsSheet({ open, onClose }: { open: boolean; onClose: () =>
                 <span className="field-label" id="show-in">
                   Show total in
                 </span>
-                <div className="segmented" role="radiogroup" aria-labelledby="show-in">
-                  {(['IDR', 'USD'] as Currency[]).map((c) => (
-                    <button key={c} type="button" role="radio" aria-checked={settings.displayCurrency === c} onClick={() => actions.updateSettings({ displayCurrency: c })}>
-                      {c === 'IDR' ? 'Rupiah' : 'US dollar'}
-                    </button>
-                  ))}
-                </div>
+                <CurrencySelect value={settings.displayCurrency} labelledBy="show-in" onChange={(c) => actions.updateSettings({ displayCurrency: c })} />
               </div>
               <div className="field">
                 <span className="field-label">1 US dollar</span>
                 <span className="field-value">Rp{formatNumber(settings.usdRate, 'IDR')}</span>
               </div>
+              <div className="field">
+                <span className="field-label">1 euro</span>
+                <span className="field-value">Rp{formatNumber(convert(1, 'EUR', 'IDR', settings), 'IDR')}</span>
+              </div>
             </div>
-            <p className="footnote">Saku updates the dollar rate by itself from the market rate each day.</p>
+            <p className="footnote">Saku updates the dollar and euro rates by itself from the market rate each day.</p>
 
             <ul className="list">
               <li>

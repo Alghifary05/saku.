@@ -1,5 +1,4 @@
 import { useSyncExternalStore } from 'react'
-import { rateIn, latestRates } from './rates'
 import { SYNCED_SETTINGS, syncStore, TABLES, type Dirty, type State, type Table } from './store'
 import type { Transaction } from './transactions'
 import type { Currency, Settings } from './types'
@@ -187,14 +186,9 @@ function fromInbox(row: InboxRow, s: State): Transaction | null {
   const category = s.categories.find((c) => c.kind === (income ? 'income' : 'expense') && norm(c.name) === catName)
   let currency = String(row.Currency || '').toUpperCase()
   let amount = raw
-  let note = String(row.Note || '')
-  if (currency !== 'IDR' && currency !== 'USD') {
-    // Saku only keeps rupiah and dollars for now: other currencies come in as rupiah at today's rate.
-    const r = latestRates()
-    if (currency === 'EUR' && r) {
-      note = [note, `Paid €${raw}`].filter(Boolean).join(' · ')
-      amount = Math.round(rateIn(r, 'EUR', 'IDR', raw))
-    }
+  const note = String(row.Note || '')
+  if (currency !== 'IDR' && currency !== 'USD' && currency !== 'EUR') {
+    // Currencies Saku doesn't keep yet come in as rupiah.
     currency = 'IDR'
   }
   return {

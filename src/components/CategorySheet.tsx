@@ -1,5 +1,5 @@
 import { Check, X } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useState, useLayoutEffect } from 'react'
 import { CATEGORY_COLORS, CATEGORY_ICONS, mainCategories, subcategories, type Category, type CategoryIcon, type CategoryKind } from '../categories'
 import { isPaydayCategory } from '../period'
 import { actions, newId, useStore } from '../store'
@@ -32,7 +32,7 @@ export function CategorySheet({ open, category, kind, parent, onClose }: Props) 
   const [draft, setDraft] = useState<Category>(category ?? blank(kind, parentCat))
   const [confirmDelete, setConfirmDelete] = useState(false)
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!open) return
     setDraft(category ?? blank(kind, categories.find((c) => c.id === parent)))
     setConfirmDelete(false)

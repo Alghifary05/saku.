@@ -81,7 +81,7 @@ function matches(b: Budget, t: Transaction, categories: Category[]) {
 
 function spentIn(b: Budget, txs: Transaction[], categories: Category[], from: number, to: number, settings: Settings) {
   let s = 0
-  for (const t of txs) if (t.at >= from && t.at < to && matches(b, t, categories)) s -= convert(t.amount, t.currency, b.currency, settings.usdRate)
+  for (const t of txs) if (t.at >= from && t.at < to && matches(b, t, categories)) s -= convert(t.amount, t.currency, b.currency, settings)
   return s
 }
 

@@ -1,7 +1,7 @@
 import { Check, X } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState, useLayoutEffect } from 'react'
 import { CATEGORY_COLORS, CATEGORY_ICONS, type CategoryIcon } from '../categories'
-import { SYMBOL, formatShort, formatTyping, parseAmount } from '../format'
+import { SYMBOL, amountField, formatShort, formatTyping, parseAmount } from '../format'
 import { averagePayGap, paydayCategories, paydays } from '../period'
 import type { GoalPlan, SavingsGoal } from '../plans'
 import { goalStatus, payEveryFor } from '../savings'
@@ -22,7 +22,7 @@ const fromInput = (v: string) => {
   return new Date(y, m - 1, d).getTime()
 }
 const monthYear = new Intl.DateTimeFormat('en-GB', { month: 'short', year: 'numeric' })
-const field = (n: number, c: Currency) => (n ? formatTyping(c === 'IDR' ? String(Math.round(n)) : n.toFixed(2), c) : '')
+const field = (n: number, c: Currency) => amountField(n, c)
 
 type Mode = 'date' | 'fixed' | 'percent'
 
@@ -53,7 +53,7 @@ export function GoalSheet({ open, goal, mode = 'date', onClose }: Props) {
   const [other, setOther] = useState<'fixed' | 'percent'>('fixed')
   const [confirmDelete, setConfirmDelete] = useState(false)
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!open) return
     const g = goal ?? blank(settings.displayCurrency, mode)
     setDraft(g)

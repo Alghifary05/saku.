@@ -22,7 +22,7 @@ const seed: State = {
   categories: DEFAULT_CATEGORIES,
   goals: [],
   budgets: [],
-  settings: { displayCurrency: 'IDR', usdRate: 16700, hideAmounts: false },
+  settings: { displayCurrency: 'IDR', usdRate: 16700, eurRate: 19500, hideAmounts: false },
 }
 
 function load(): State {
@@ -164,7 +164,7 @@ function applyToAccounts(accounts: Account[], tx: Transaction, sign: 1 | -1): Ac
   if (tx.sample) return accounts
   const move = (a: Account, delta: number) => ({ ...a, balance: a.type === 'credit' ? a.balance - sign * delta : a.balance + sign * delta })
   // A transaction can be in another currency than its account: the account moves by the converted amount.
-  const inAccount = (a: Account, v: number) => convert(v, tx.currency, a.currency, state.settings.usdRate)
+  const inAccount = (a: Account, v: number) => convert(v, tx.currency, a.currency, state.settings)
   return accounts.map((a) => {
     if (tx.kind === 'transfer') {
       if (a.id === tx.accountId) a = move(a, -inAccount(a, tx.amount))
@@ -182,7 +182,7 @@ export const actions = {
     let transactions = state.transactions
     if (old) {
       // What each version adds to the total, in the account's (new) currency. Card debt counts against it.
-      const worth = (a: Account) => (a.type === 'credit' ? -1 : 1) * convert(a.balance, a.currency, account.currency, state.settings.usdRate)
+      const worth = (a: Account) => (a.type === 'credit' ? -1 : 1) * convert(a.balance, a.currency, account.currency, state.settings)
       const diff = worth(account) - worth(old)
       if (Math.abs(diff) >= (account.currency === 'IDR' ? 0.5 : 0.005)) {
         const adjustment: Transaction = {

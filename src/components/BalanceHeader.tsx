@@ -10,6 +10,12 @@ interface Props {
   onOpenSettings: () => void
 }
 
+/** Card and bubble geometry, matching .balance-card in styles.css (both sit below the safe area). */
+const CARD_TOP = 64
+const BUBBLE_TOP = 10
+const BUBBLE_H = 44
+const BUBBLE_FONT = 17
+
 export function BalanceHeader({ compact, onOpenSettings }: Props) {
   const { accounts, settings } = useStore()
   const { net } = computeTotals(accounts, settings)
@@ -17,11 +23,34 @@ export function BalanceHeader({ compact, onOpenSettings }: Props) {
   const hidden = settings.hideAmounts
   const number = hidden ? '••••••' : formatNumber(net, cur)
 
-  // The bubble hugs its amount, so measure the amount at bubble size.
-  const measureRef = useRef<HTMLSpanElement>(null)
-  const [bubbleW, setBubbleW] = useState(160)
+  // The bubble hugs its amount. Work out, from the full-size layout, how far the background and the amount
+  // have to move and shrink to become the bubble, so the morph needs only transforms.
+  const cardRef = useRef<HTMLElement>(null)
+  const amountRef = useRef<HTMLParagraphElement>(null)
+  const [morph, setMorph] = useState<Record<string, string>>({})
   useLayoutEffect(() => {
-    if (measureRef.current) setBubbleW(Math.ceil(measureRef.current.getBoundingClientRect().width) + 36)
+    const measure = () => {
+      const card = cardRef.current
+      const amt = amountRef.current
+      if (!card || !amt) return
+      const W = card.offsetWidth
+      const H = card.offsetHeight
+      const fontPx = parseFloat(getComputedStyle(amt).fontSize) || 46
+      const s = BUBBLE_FONT / fontPx
+      const bw = Math.min(W, Math.ceil(amt.offsetWidth * s) + 36)
+      const dy = BUBBLE_TOP - CARD_TOP
+      setMorph({
+        '--dy': `${dy}px`,
+        '--sx': String(bw / W),
+        '--sy': String(BUBBLE_H / H),
+        '--s': String(s),
+        '--tx': `${18 - amt.offsetLeft * s}px`,
+        '--ty': `${dy + (BUBBLE_H - amt.offsetHeight * s) / 2 - amt.offsetTop * s}px`,
+      })
+    }
+    measure()
+    window.addEventListener('resize', measure)
+    return () => window.removeEventListener('resize', measure)
   }, [number, cur, net])
 
   return (
@@ -46,18 +75,19 @@ export function BalanceHeader({ compact, onOpenSettings }: Props) {
         </div>
       </div>
 
-      <section className={`balance-card ${compact ? 'is-compact' : ''}`} style={{ '--bubble-w': `${bubbleW}px` } as CSSProperties} aria-label="Total balance" aria-live="polite">
-        <p className="bc-label">Total balance</p>
-        <p className="bc-amount">
-          {net < 0 && '−'}
-          <span className="bc-symbol">{SYMBOL[cur]}</span>
-          {number}
-        </p>
-        <span ref={measureRef} className="bc-measure" aria-hidden="true">
-          {net < 0 && '−'}
-          <span className="bc-symbol">{SYMBOL[cur]}</span>
-          {number}
-        </span>
+      <section ref={cardRef} className={`balance-card ${compact ? 'is-compact' : ''}`} style={morph as CSSProperties} aria-label="Total balance" aria-live="polite">
+        <div className="bc-bg" aria-hidden="true">
+          <span className="bc-bg-card" />
+          <span className="bc-bg-pill" />
+        </div>
+        <div className="bc-content">
+          <p className="bc-label">Total balance</p>
+          <p ref={amountRef} className="bc-amount">
+            {net < 0 && '−'}
+            <span className="bc-symbol">{SYMBOL[cur]}</span>
+            {number}
+          </p>
+        </div>
       </section>
     </>
   )
