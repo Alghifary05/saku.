@@ -116,7 +116,9 @@ export function TransactionSheet({ open, onClose, editing = null }: { open: bool
       setToId(t.toAccountId ?? '')
       setRaw(String(Math.abs(t.amount)))
       setNote(t.note)
-      setTitle(t.title)
+      // A title that was just the category's name stays empty, so it follows a new category.
+      const named = t.kind === 'transfer' ? 'Transfer' : categories.find((c) => c.id === t.categoryId)?.name
+      setTitle(t.title === named ? '' : t.title)
       setWhen(t.at)
       setCurPick(t.currency)
       setOffTrips(t.notTrips ?? [])
@@ -148,6 +150,15 @@ export function TransactionSheet({ open, onClose, editing = null }: { open: bool
     const keep = editing?.imported ? { imported: editing.imported } : {}
     const commit = (tx: Transaction) => (editing ? actions.updateTransaction(tx) : actions.addTransaction(tx))
     if (isTransfer && toAccount) {
+      // An edit that leaves the money untouched keeps what actually arrived, instead of reconverting at today's rate.
+      const same =
+        editing?.kind === 'transfer' &&
+        editing.toAmount !== undefined &&
+        editing.accountId === account.id &&
+        editing.toAccountId === toAccount.id &&
+        editing.amount === value &&
+        editing.currency === currency &&
+        editing.toCurrency === toAccount.currency
       commit({
         ...keep,
         id,
@@ -160,7 +171,7 @@ export function TransactionSheet({ open, onClose, editing = null }: { open: bool
         accountId: account.id,
         toAccount: toAccount.name,
         toAccountId: toAccount.id,
-        toAmount: toValue,
+        toAmount: same && editing?.toAmount !== undefined ? editing.toAmount : toValue,
         toCurrency: toAccount.currency,
         at,
       })
@@ -226,7 +237,8 @@ export function TransactionSheet({ open, onClose, editing = null }: { open: bool
     setTargetTab(isTransfer ? 'account' : 'category')
     setPanel('target')
   }
-  const heading = step === 'pick' ? (editing ? 'Edit transaction' : 'New transaction') : isTransfer ? 'Transfer' : mode === 'income' ? 'Income' : 'Expense'
+  const kindName = isTransfer ? 'Transfer' : mode === 'income' ? 'Income' : 'Expense'
+  const heading = step === 'pick' ? (editing ? 'Edit transaction' : 'New transaction') : editing ? `Edit ${kindName.toLowerCase()}` : kindName
 
   const openTimePicker = () => {
     try {

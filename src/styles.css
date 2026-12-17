@@ -2329,17 +2329,22 @@ fieldset.field-group {
   transition: none;
 }
 
-.swipe-delete {
+.swipe-actions {
   position: absolute;
   top: 50%;
   right: 16px;
-  width: 48px;
   height: 48px;
   margin-top: -24px;
+  display: flex;
+  gap: 8px;
+}
+
+.swipe-btn {
+  width: 48px;
+  height: 48px;
   border-radius: 999px;
   display: grid;
   place-items: center;
-  background: var(--negative);
   color: #fff;
   scale: 0.6;
   opacity: 0;
@@ -2348,15 +2353,33 @@ fieldset.field-group {
     opacity 0.2s;
 }
 
-.swipe-row[data-open] .swipe-delete,
-.swipe-row:has(.swipe-content[data-dragging]) .swipe-delete,
-.swipe-delete:focus-visible {
+.swipe-delete {
+  background: var(--negative);
+}
+
+.swipe-edit {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.swipe-row[data-open] .swipe-btn,
+.swipe-row:has(.swipe-content[data-dragging]) .swipe-btn,
+.swipe-btn:focus-visible {
   scale: 1;
   opacity: 1;
 }
 
-.swipe-delete:active {
+.swipe-btn:active {
   scale: 0.92;
+}
+
+.swipe-content[data-editable] {
+  cursor: pointer;
+}
+
+.swipe-content[data-editable]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 
 /* ---------- Toast ---------- */
