@@ -6,9 +6,13 @@
  * Setup (full steps in the README):
  * 1. Run setup() once. It makes the tabs Saku needs and writes your key in the log.
  * 2. Deploy > New deployment > Web app. Execute as: Me. Who has access: Anyone.
- * 3. Paste the web app URL and key into Saku > Settings > Google Sheet.
+ * 3. Run getConnectLink() and open the link it logs: Saku connects by itself.
+ *    Or paste that link (or the web app URL and key) into Saku > Settings > Google Sheet.
  * 4. Optional: run turnOnEmailImport() to add purchase emails from your Gmail automatically.
  */
+
+/** Where Saku lives. Change this if you host your own copy. */
+var APP_URL = 'https://alghifary05.github.io/saku./';
 
 var TABLES = {
   accounts: 'Accounts',
@@ -28,6 +32,32 @@ var HEADERS = {
   Goals: ['ID', 'Name', 'Updated', 'Deleted', 'Data'],
   Settings: ['Key', 'Value', 'Updated'],
 };
+
+/** Categories a new Sheet starts with. Edit them in Saku afterwards (Settings > Categories). */
+var DEFAULT_CATEGORIES = [
+  {"id": "food", "name": "Food & Drinks", "kind": "expense", "icon": "utensils", "color": "#D2572B"},
+  {"id": "coffee", "name": "Coffee & Snacks", "kind": "expense", "icon": "coffee", "color": "#D2572B"},
+  {"id": "transport", "name": "Transport", "kind": "expense", "icon": "bus", "color": "#2479B5"},
+  {"id": "fuel", "name": "Fuel", "kind": "expense", "icon": "fuel", "color": "#2479B5"},
+  {"id": "ride-hailing", "name": "Ride-hailing", "kind": "expense", "icon": "bike", "color": "#2479B5"},
+  {"id": "shopping", "name": "Shopping", "kind": "expense", "icon": "bag", "color": "#7A4BC4"},
+  {"id": "bills", "name": "Bills & Utilities", "kind": "expense", "icon": "receipt", "color": "#0E8F7E"},
+  {"id": "electricity", "name": "Electricity", "kind": "expense", "icon": "zap", "color": "#0E8F7E"},
+  {"id": "internet", "name": "Internet & Phone", "kind": "expense", "icon": "wifi", "color": "#0E8F7E"},
+  {"id": "entertainment", "name": "Entertainment", "kind": "expense", "icon": "movie", "color": "#7A4BC4"},
+  {"id": "subscriptions", "name": "Subscriptions", "kind": "expense", "icon": "tv", "color": "#7A4BC4"},
+  {"id": "health", "name": "Health", "kind": "expense", "icon": "health", "color": "#C23B5A"},
+  {"id": "education", "name": "Education", "kind": "expense", "icon": "school", "color": "#2E9E4F"},
+  {"id": "family", "name": "Family", "kind": "expense", "icon": "family", "color": "#1F5FBF"},
+  {"id": "charity", "name": "Charity & Donations", "kind": "expense", "icon": "hand-heart", "color": "#2E9E4F"},
+  {"id": "admin", "name": "Admin Fees", "kind": "expense", "icon": "percent", "color": "#4A5268"},
+  {"id": "other-expense", "name": "Other", "kind": "expense", "icon": "other", "color": "#4A5268"},
+  {"id": "salary", "name": "Salary", "kind": "income", "icon": "briefcase", "color": "#2E9E4F", "payday": true},
+  {"id": "bonus", "name": "Bonus", "kind": "income", "icon": "growth", "color": "#0E8F7E"},
+  {"id": "business", "name": "Business", "kind": "income", "icon": "store", "color": "#1F5FBF"},
+  {"id": "gifts", "name": "Gifts", "kind": "income", "icon": "gift", "color": "#7A4BC4"},
+  {"id": "other-income", "name": "Other", "kind": "income", "icon": "other", "color": "#4A5268"},
+];
 
 /* ---------- Email import settings (change these if you like) ---------- */
 
@@ -50,6 +80,13 @@ function setup() {
       sheet.setFrozenRows(1);
     }
   });
+  // A new Sheet starts with the default categories.
+  var cats = ss.getSheetByName('Categories');
+  if (cats.getLastRow() <= 1) {
+    var now = Date.now();
+    var rows = DEFAULT_CATEGORIES.map(function (c) { return [c.id, c.name, now, '', JSON.stringify(c)]; });
+    cats.getRange(2, 1, rows.length, 5).setValues(rows);
+  }
   // Remove the empty "Sheet1" a new spreadsheet starts with.
   var blank = ss.getSheetByName('Sheet1');
   if (blank && blank.getLastRow() === 0 && ss.getSheets().length > 1) ss.deleteSheet(blank);
@@ -61,6 +98,24 @@ function setup() {
     props.setProperty('SAKU_KEY', key);
   }
   Logger.log('Your Saku key: ' + key);
+  Logger.log('Next: Deploy > New deployment > Web app (Execute as: Me, Who has access: Anyone), then run getConnectLink.');
+}
+
+/**
+ * Run after deploying. Logs a link that opens Saku and connects it to this Sheet in one tap.
+ * Keep it private: anyone with the link can read and change your Saku data.
+ */
+function getConnectLink() {
+  var key = PropertiesService.getScriptProperties().getProperty('SAKU_KEY');
+  if (!key) throw new Error('Run setup() first.');
+  var url = ScriptApp.getService().getUrl();
+  if (!url) throw new Error('Deploy this script as a web app first (Deploy > New deployment > Web app).');
+  url = url.replace(/\/dev$/, '/exec');
+  var link = APP_URL + '#connect=' + encodeURIComponent(url) + '&key=' + encodeURIComponent(key);
+  Logger.log('Web app URL: ' + url);
+  Logger.log('Saku key: ' + key);
+  Logger.log('Connect link (open it on your phone, or paste it in Saku > Settings > Google Sheet):\n' + link);
+  return link;
 }
 
 /** Optional. Checks Gmail for purchase emails every 6 hours and adds them to the Inbox tab. */

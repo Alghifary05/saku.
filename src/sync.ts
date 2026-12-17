@@ -92,6 +92,28 @@ export async function connect(url: string, key: string): Promise<string | null> 
   return null
 }
 
+/**
+ * A connect link from the Sheet's Apps Script (getConnectLink) looks like
+ * https://…/saku./#connect=<web app URL>&key=<key>. Returns the URL and key it holds, if any.
+ */
+export function parseConnectLink(text: string): SyncConfig | null {
+  const hash = text.includes('#') ? text.slice(text.indexOf('#') + 1) : ''
+  const p = new URLSearchParams(hash)
+  const url = p.get('connect')
+  const key = p.get('key')
+  return url && key ? { url, key } : null
+}
+
+/** Opening Saku from a connect link connects it to that Sheet right away, then takes the link out of the address bar. */
+export async function connectFromAddress(): Promise<void> {
+  const found = parseConnectLink(window.location.href)
+  if (!found) return
+  history.replaceState(null, '', window.location.pathname + window.location.search)
+  if (config?.url === found.url && config.key === found.key) return
+  const err = await connect(found.url, found.key)
+  if (err) emit({ state: config ? status.state : 'off', error: err })
+}
+
 export function disconnect() {
   config = null
   localStorage.removeItem(CONFIG_KEY)
@@ -224,7 +246,8 @@ async function run() {
     if (first) {
       // First sync on this device: an empty Sheet takes this device's data, otherwise the Sheet wins.
       res = await call({ key: config!.key, push: {} })
-      const empty = TABLES.every((t) => res.tables[t].length === 0)
+      // A Sheet with only the template's categories counts as empty, so nothing you entered before connecting is lost.
+      const empty = (['accounts', 'transactions'] as Table[]).every((t) => res.tables[t].length === 0)
       if (empty) syncStore.markAll()
       else syncStore.clearDirty(JSON.parse(JSON.stringify(syncStore.dirty())))
     }

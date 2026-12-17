@@ -8,7 +8,7 @@ What you need:
 - A Claude account that can create scheduled tasks.
 - The **Gmail** and **Google Sheets** connectors connected to your Claude account
   (Claude > Settings > Connectors).
-- Your Saku Sheet already set up (steps 1 to 4 in the README).
+- Your Saku Sheet already set up (section 2 of the README).
 
 > Use only one: Option A (`turnOnEmailImport()` in Apps Script) **or** this Option B.
 > If both run, you won't get duplicate transactions (both check the Gmail ID and the

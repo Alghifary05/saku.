@@ -51,7 +51,7 @@ function totals(txs: Transaction[], settings: Settings) {
 
 export function buildReport(all: Transaction[], categories: Category[], settings: Settings, period: Period, pays: number[]): ReportData {
   const real = all.filter((t) => !t.sample && counts(t))
-  const sample = real.length === 0
+  const sample = real.length === 0 && all.some((t) => t.sample)
   const pool = sample ? all.filter(counts) : real
   const today = startOfDay(Date.now())
   const tomorrow = today + DAY

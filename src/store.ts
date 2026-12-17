@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { DEFAULT_CATEGORIES, type Category } from './categories'
 import { convert } from './format'
-import { sampleTransactions, type Transaction } from './transactions'
+import type { Transaction } from './transactions'
 import type { Budget, SavingsGoal } from './plans'
 import type { Account, Settings } from './types'
 
@@ -21,7 +21,7 @@ const seed: State = {
     { id: 'bca', name: 'BCA', type: 'bank', currency: 'IDR', balance: 0, color: '#1F5FBF', icon: 'monogram', includeInTotal: true },
     { id: 'mandiri', name: 'Mandiri', type: 'bank', currency: 'IDR', balance: 0, color: '#16325C', icon: 'monogram', includeInTotal: true },
   ],
-  transactions: sampleTransactions(),
+  transactions: [],
   categories: DEFAULT_CATEGORIES,
   goals: [],
   budgets: [],
@@ -35,7 +35,8 @@ function load(): State {
       const parsed = JSON.parse(raw) as State
       return {
         accounts: parsed.accounts ?? seed.accounts,
-        transactions: parsed.transactions ?? seed.transactions,
+        // Sample entries from older versions are dropped: Saku starts empty.
+        transactions: (parsed.transactions ?? seed.transactions).filter((t) => !t.sample),
         categories: parsed.categories ?? seed.categories,
         goals: parsed.goals ?? [],
         budgets: parsed.budgets ?? [],

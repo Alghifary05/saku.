@@ -3,7 +3,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
 import { refreshRates } from './rates'
-import { startSync } from './sync'
+import { connectFromAddress, startSync } from './sync'
 import './styles.css'
 
 createRoot(document.getElementById('root')!).render(
@@ -13,8 +13,9 @@ createRoot(document.getElementById('root')!).render(
 )
 
 // Each time Saku opens: fresh exchange rates and a sync with the Google Sheet.
+// Opened from a connect link? Connect to that Sheet first.
 void refreshRates()
-startSync()
+void connectFromAddress().finally(startSync)
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') void refreshRates()
 })

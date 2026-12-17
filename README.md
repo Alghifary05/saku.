@@ -29,34 +29,63 @@ backed up and the same on all your devices, continue with step 2.
 
 ## 2. Connect your Google Sheet (optional)
 
-Saku can keep all your data in a Google Sheet **that you own**. There is no Saku server, and nobody
-else can see your data. You only do this once. It takes about 5 minutes on a computer.
+Saku starts empty. You can use it on its own, but your data then lives only in that browser.
+Connect a Google Sheet **that you own** and your data is backed up and the same on every device.
+There is no Saku server, and nobody else can see your data. You only do this once, and it takes
+about 5 minutes on a computer.
 
-1. **Make a new Sheet.** Go to [sheets.new](https://sheets.new) and name it, for example `Saku`.
-2. **Paste the code.** In that Sheet open **Extensions > Apps Script**. Delete any code that's
-   there, then copy everything in [`apps-script/Code.gs`](apps-script/Code.gs) and paste it in.
-   Click **Save** (the disk icon).
-3. **Run `setup`.** At the top, pick the `setup` function and click **Run**.
+### Step 1: Make your Sheet
+
+Pick one:
+
+- **From the template (recommended):** download
+  [`template/Saku-template.xlsx`](template/Saku-template.xlsx), go to
+  [Google Sheets](https://sheets.google.com) > **File > Import > Upload**, pick the file, and choose
+  **Replace spreadsheet** (or open a blank Sheet first). It already has every tab and the default
+  categories.
+- **From a blank Sheet:** go to [sheets.new](https://sheets.new). Step 2 creates the tabs and
+  categories for you.
+
+Name it something like `Saku`.
+
+### Step 2: Add the script
+
+1. In your Sheet open **Extensions > Apps Script**. Delete any code that's there, copy everything in
+   [`apps-script/Code.gs`](apps-script/Code.gs), paste it in, and click **Save** (the disk icon).
+2. At the top, pick the `setup` function and click **Run**.
    - Google asks for permission. Click **Review permissions** and pick your account.
    - If you see "Google hasn't verified this app", click **Advanced** > **Go to Saku (unsafe)**.
      This is normal: the "app" is the code you just pasted, running in your own account.
-   - `setup` creates every tab Saku needs (Transactions, Accounts, Inbox, Categories, Budgets,
-     Goals, Settings). Open the **Execution log** at the bottom and copy your **Saku key**.
-4. **Publish it as a web app.** Click **Deploy > New deployment**, click the gear icon >
-   **Web app**, and set:
+   - `setup` adds any missing tabs (Transactions, Accounts, Inbox, Categories, Budgets, Goals,
+     Settings), fills in the default categories, and creates your private **Saku key**.
+3. Click **Deploy > New deployment**, click the gear icon > **Web app**, and set:
    - Execute as: **Me**
    - Who has access: **Anyone**
 
-   Click **Deploy** and copy the **Web app URL** (it starts with `https://script.google.com/macros/s/...`).
-5. **Connect Saku.** In Saku open **Settings > Google Sheet**, paste the URL and key, and tap
-   **Connect**. Do the same on every device you use.
+   Click **Deploy**.
 
-Saku syncs when it opens, when you come back to it, and shortly after every change.
+### Step 3: Connect Saku
+
+In Apps Script, pick the `getConnectLink` function and click **Run**. The **Execution log** shows a
+**connect link** that starts with `https://alghifary05.github.io/saku./#connect=`.
+
+- **Automatically:** open that link on your **Android phone or computer**. Saku opens and connects
+  by itself, then pulls in everything from the Sheet.
+- **Manually (and on iPhone/iPad):** copy the link. Open Saku, go to **Settings > Google Sheet**,
+  paste it into **Link**, and tap **Connect**. You can also paste the web app URL and key
+  separately; both are in the same log.
+
+> **iPhone tip:** a Saku icon on your home screen keeps its own storage, separate from Safari. So
+> connect from inside the home screen app (Settings > Google Sheet), not by opening the link in
+> Safari.
+
+Do this on every device you use. Saku syncs when it opens, when you come back to it, and shortly
+after every change.
 
 > **Is it safe?** "Anyone" means the web app can be reached from the internet, but without your
-> **key** the script refuses every request. Don't share the URL and key. If they leak, delete the
-> `SAKU_KEY` property (Apps Script > Project Settings > Script properties), run `setup` again for
-> a new key, and reconnect Saku.
+> **key** the script refuses every request. The connect link contains the key, so treat it like a
+> password. If it leaks, delete the `SAKU_KEY` property (Apps Script > Project Settings > Script
+> properties), run `setup` again for a new key, and reconnect Saku.
 
 ## 3. Automatic transactions from email (optional)
 
@@ -108,5 +137,6 @@ Layout:
 | `src/` | The app (pages, components, storage, sync) |
 | `src/sync.ts` | Sync with the Google Sheet |
 | `src/rates.ts` | Exchange rates (open.er-api.com, Frankfurter as fallback) |
-| `apps-script/Code.gs` | The Google Sheet script: sync and email check |
+| `apps-script/Code.gs` | The Google Sheet script: setup, sync, connect link and email check |
+| `template/Saku-template.xlsx` | Sheet template with every tab and the default categories |
 | `docs/` | Extra guides |
