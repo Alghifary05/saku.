@@ -28,6 +28,25 @@ home screen, and Saku opens full screen like a regular app.
 Without anything else, your data is saved **only on that device** (in the browser). If you want it
 backed up and the same on all your devices, continue with step 2.
 
+### If you don't connect a Google Sheet
+
+Saku works fully without a Sheet. Just know how your data is kept:
+
+- **It stays on that one device and browser.** Nothing is uploaded anywhere. Your phone and your
+  laptop each have their own separate Saku. On iPhone, the home screen app and the Safari tab are
+  also separate, so always open Saku from the home screen.
+- **There is no backup.** If you delete the Saku app from your home screen, clear your browser's
+  website data, reset or lose your phone, your Saku data is gone for good.
+- **iPhone Safari can erase it.** If you use Saku in a Safari tab (not added to the home screen),
+  iOS can delete its data after about 7 days of not opening it. The home screen app is not
+  affected by this, so add Saku to your home screen.
+- **There is a size limit, but it is far away.** The browser gives Saku about 5 MB, which fits
+  roughly 12,000 transactions (years of normal use). Old data is never deleted to make room. If
+  it ever gets full, new changes stop being saved, so connect a Sheet long before that.
+
+If any of this worries you, connect a Sheet (step 2). It only takes a few minutes, and you can do
+it any time: everything already in Saku is copied into the Sheet on the first sync.
+
 ## 2. Connect your Google Sheet (optional)
 
 Saku starts empty. You can use it on its own, but your data then lives only in that browser.

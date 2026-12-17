@@ -23,6 +23,11 @@ optional and takes about 10 minutes the first time.
 **That's it.** Saku works right away and saves everything on your phone. If you only use one
 phone and don't need a backup, you can stop here.
 
+> **Without a Sheet, your data lives only on this phone.** Deleting the Saku icon, clearing
+> website data or losing your phone erases it, and there is no backup. Always open Saku from the
+> home screen: on iPhone, a Safari tab keeps separate data that iOS may erase after 7 days unused.
+> [More about this](../README.md#if-you-dont-connect-a-google-sheet)
+
 ---
 
 ## Part 2: Back up to your own Google Sheet (optional)
