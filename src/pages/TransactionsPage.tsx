@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CategoryGlyph } from '../components/CategoryGlyph'
 import { PeriodSheet } from '../components/PeriodSheet'
 import { SwipeRow } from '../components/SwipeRow'
-import { convert, formatMoney, hiddenMoney } from '../format'
+import { convert, formatMoney, hiddenMoney, type RateSettings } from '../format'
 import { bounds, canStep, inPeriod, paydays, periodKey, periodLabel, setPeriod, step, usePeriod } from '../period'
 import { actions, useStore } from '../store'
 import type { Transaction } from '../transactions'
@@ -28,8 +28,8 @@ function dayLabel(key: number) {
 }
 
 /** The day's income minus spending in the display currency. Transfers and balance adjustments don't count. */
-function dayNet(items: Transaction[], to: Currency, usdRate: number) {
-  return items.reduce((sum, t) => (t.kind ? sum : sum + convert(t.amount, t.currency, to, usdRate)), 0)
+function dayNet(items: Transaction[], to: Currency, rates: RateSettings) {
+  return items.reduce((sum, t) => (t.kind ? sum : sum + convert(t.amount, t.currency, to, rates)), 0)
 }
 
 export function TransactionsPage({ onEdit }: { onEdit: (t: Transaction) => void }) {
@@ -125,7 +125,7 @@ export function TransactionsPage({ onEdit }: { onEdit: (t: Transaction) => void 
         </div>
       )}
       {[...days].map(([key, items]) => {
-        const net = dayNet(items, settings.displayCurrency, settings.usdRate)
+        const net = dayNet(items, settings.displayCurrency, settings)
         const shown = Math.abs(net) < (settings.displayCurrency === 'IDR' ? 0.5 : 0.005) ? 0 : net
         return (
         <div className="group" key={key}>

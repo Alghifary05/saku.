@@ -43,7 +43,7 @@ export function AccountGroups({ selectedId, excludeId, onPick }: Pick<Props, 'se
       <div className="picker">
         {groups.map(({ type, items }) => {
           const isDebt = type === 'credit'
-          const subtotal = items.reduce((s, a) => s + convert(a.balance, a.currency, settings.displayCurrency, settings.usdRate), 0)
+          const subtotal = items.reduce((s, a) => s + convert(a.balance, a.currency, settings.displayCurrency, settings), 0)
           return (
             <div className="group" key={type}>
               <div className="group-head">

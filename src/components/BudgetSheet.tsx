@@ -1,6 +1,6 @@
 import { Check, X } from 'lucide-react'
-import { useEffect, useState } from 'react'
-import { SYMBOL, formatShort, formatTyping, parseAmount } from '../format'
+import { useState, useLayoutEffect } from 'react'
+import { SYMBOL, amountField, formatShort, formatTyping, parseAmount } from '../format'
 import { DAY, paydayCategories, startOfDay } from '../period'
 import type { Budget, BudgetKind, BudgetPeriod } from '../plans'
 import { actions, newId, useStore } from '../store'
@@ -17,7 +17,7 @@ const fromInput = (v: string) => {
   const [y, m, d] = v.split('-').map(Number)
   return new Date(y, m - 1, d).getTime()
 }
-const field = (n: number, c: Currency) => (n ? formatTyping(c === 'IDR' ? String(Math.round(n)) : n.toFixed(2), c) : '')
+const field = (n: number, c: Currency) => amountField(n, c)
 
 const KIND_LABEL: Record<BudgetKind, string> = { limit: 'Category', daily: 'Daily', total: 'Total' }
 const KIND_HINT: Record<BudgetKind, string> = {
@@ -53,7 +53,10 @@ interface Props {
   onClose: () => void
 }
 
-export function BudgetSheet({ open, budget, preset = { kind: 'limit', period: 'payday' }, onClose }: Props) {
+// One shared default: a fresh object each render would re-run the open effect forever.
+const DEFAULT_PRESET: BudgetPreset = { kind: 'limit', period: 'payday' }
+
+export function BudgetSheet({ open, budget, preset = DEFAULT_PRESET, onClose }: Props) {
   const { categories, settings } = useStore()
   const expense = categories.filter((c) => c.kind === 'expense')
   const isNew = !budget
@@ -63,7 +66,7 @@ export function BudgetSheet({ open, budget, preset = { kind: 'limit', period: 'p
   const [to, setTo] = useState('')
   const [confirmDelete, setConfirmDelete] = useState(false)
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!open) return
     const b = budget ?? blank(settings.displayCurrency, preset, expense[0]?.id)
     setDraft(b)

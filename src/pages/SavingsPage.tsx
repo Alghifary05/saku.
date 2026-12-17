@@ -1,5 +1,5 @@
 import { CalendarCheck, Percent, PiggyBank, Plus, Repeat } from 'lucide-react'
-import { useState } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { CATEGORY_ICONS } from '../categories'
 import { GoalSheet } from '../components/GoalSheet'
 import { convert, formatMoney, formatShort, hiddenMoney } from '../format'
@@ -29,17 +29,24 @@ function Ring({ progress, color, children }: { progress: number; color: string; 
 
 type Mode = 'date' | 'fixed' | 'percent'
 
-export function SavingsPage({ live = true }: { live?: boolean }) {
+export function SavingsPage({ live = true, addNonce = 0 }: { live?: boolean; /** Goes up each time the bottom + is pressed on this tab. */ addNonce?: number }) {
   const { goals, transactions, categories, settings, accounts } = useStore()
   const [sheet, setSheet] = useState<{ open: boolean; goal: SavingsGoal | null; mode: Mode }>({ open: false, goal: null, mode: 'date' })
   const open = (goal: SavingsGoal | null, mode: Mode = 'date') => live && setSheet({ open: true, goal, mode })
+  const handled = useRef(addNonce)
+  useEffect(() => {
+    if (addNonce === handled.current) return
+    handled.current = addNonce
+    open(null)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [addNonce])
   const hidden = settings.hideAmounts
   const cur = settings.displayCurrency
   const payCats = paydayCategories(categories)
   const payLabel = (id?: string) => categories.find((c) => c.id === id)?.name ?? (payCats.length === 1 ? payCats[0].name : 'payday')
 
   const rows = goals.map((g) => ({ g, s: goalStatus(g, transactions, categories, settings) }))
-  const toDisplay = (v: number, g: SavingsGoal) => convert(v, g.currency, cur, settings.usdRate)
+  const toDisplay = (v: number, g: SavingsGoal) => convert(v, g.currency, cur, settings)
   const total = rows.reduce((sum, { g, s }) => sum + toDisplay(s.saved, g), 0)
   const planned = rows.reduce((sum, { g, s }) => sum + (s.state === 'reached' || s.perPeriod === null ? 0 : toDisplay(s.perPeriod, g)), 0)
   const done = rows.reduce((sum, { g, s }) => sum + (s.state === 'reached' ? 0 : toDisplay(Math.min(s.doneThisPeriod, s.perPeriod ?? s.doneThisPeriod), g)), 0)

@@ -1,5 +1,5 @@
 import { ArrowLeftRight, ChartPie, PiggyBank, Plus, WalletCards } from 'lucide-react'
-import { useEffect, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
+import { memo, useEffect, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { Lens } from './Lens'
 
 export type TabId = 'accounts' | 'transactions' | 'budget' | 'savings'
@@ -37,7 +37,7 @@ interface Props {
   mirror: ReactNode
 }
 
-export function TabBar({ active, onSelect, onAdd, addLabel, sourceRef, mirror }: Props) {
+export const TabBar = memo(function TabBar({ active, onSelect, onAdd, addLabel, sourceRef, mirror }: Props) {
   const width = useBarWidth(!!onAdd)
   const index = TABS.findIndex((t) => t.id === active)
   return (
@@ -62,4 +62,4 @@ export function TabBar({ active, onSelect, onAdd, addLabel, sourceRef, mirror }:
       )}
     </div>
   )
-}
+})

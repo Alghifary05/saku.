@@ -1,5 +1,5 @@
 import { Banknote, Calendar, CalendarDays, CalendarRange, Check, Infinity as InfinityIcon, X, type LucideIcon } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useState, useLayoutEffect } from 'react'
 import { bounds, monthLabel, rangeLabel, setPeriod, startOfDay, thisMonth, thisYear, type Period } from '../period'
 import { Sheet } from './Sheet'
 
@@ -29,7 +29,7 @@ export function PeriodSheet({ open, onClose, period, pays, onPick = setPeriod }:
   const [to, setTo] = useState('')
 
   // Start the custom range from whatever is showing now, ending no later than today.
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!open) return
     setCustom(period.kind === 'range')
     const today = startOfDay(Date.now())

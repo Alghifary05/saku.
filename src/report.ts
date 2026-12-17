@@ -42,7 +42,7 @@ function totals(txs: Transaction[], settings: Settings) {
   let spent = 0
   let earned = 0
   for (const t of txs) {
-    const v = convert(t.amount, t.currency, settings.displayCurrency, settings.usdRate)
+    const v = convert(t.amount, t.currency, settings.displayCurrency, settings)
     if (v < 0) spent -= v
     else earned += v
   }
@@ -77,7 +77,7 @@ export function buildReport(all: Transaction[], categories: Category[], settings
 
   const byCat = new Map<string, number>()
   for (const t of txs) {
-    const v = convert(t.amount, t.currency, settings.displayCurrency, settings.usdRate)
+    const v = convert(t.amount, t.currency, settings.displayCurrency, settings)
     if (v >= 0) continue
     // Subcategories count toward their main category, e.g. Fuel shows as Transport.
     const main = mainCategoryId(categories, t.categoryId)
@@ -101,7 +101,7 @@ export function buildReport(all: Transaction[], categories: Category[], settings
       for (let m = new Date(s.getFullYear(), s.getMonth(), 1); m.getTime() < end; m = new Date(m.getFullYear(), m.getMonth() + 1, 1)) bars.push({ start: m.getTime(), amount: 0 })
     }
     for (const t of txs) {
-      const v = convert(t.amount, t.currency, settings.displayCurrency, settings.usdRate)
+      const v = convert(t.amount, t.currency, settings.displayCurrency, settings)
       if (v >= 0) continue
       let i = bars.length - 1
       while (i > 0 && bars[i].start > t.at) i--

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AccountSheet } from './components/AccountSheet'
 import { BalanceHeader } from './components/BalanceHeader'
 import { BudgetAlert } from './components/BudgetAlert'
@@ -13,6 +13,20 @@ import type { Transaction } from './transactions'
 import type { Account } from './types'
 
 const noop = () => {}
+
+// Pages only re-render when their own props or the store change, not every time a sheet opens.
+// That keeps the page and its two glass mirrors from rebuilding while an animation starts.
+const Accounts = memo(AccountsPage)
+const Transactions = memo(TransactionsPage)
+const Budget = memo(BudgetPage)
+const Savings = memo(SavingsPage)
+
+const ADD_LABEL: Record<TabId, string> = {
+  accounts: 'Add account',
+  transactions: 'Add transaction',
+  budget: 'Add budget',
+  savings: 'Add savings goal',
+}
 
 function useScrolled(threshold: number) {
   const [scrolled, setScrolled] = useState(false)
@@ -34,62 +48,70 @@ export default function App() {
   const mainRef = useRef<HTMLElement>(null)
   const scrolled = useScrolled(24)
 
-  const openAdd = () => setSheet({ open: true, account: null })
-  const openEdit = (account: Account) => setSheet({ open: true, account })
+  const openSettings = useCallback(() => setSettingsOpen(true), [])
+  const closeSettings = useCallback(() => setSettingsOpen(false), [])
+  const openAdd = useCallback(() => setSheet({ open: true, account: null }), [])
+  const openEdit = useCallback((account: Account) => setSheet({ open: true, account }), [])
+  const editTx = useCallback((t: Transaction) => {
+    setEditing(t)
+    setTxOpen(true)
+  }, [])
+  // The bottom + adds whatever the current tab is about. Budget and Savings keep their own sheets, so they get a nudge.
+  const [addNonce, setAddNonce] = useState({ budget: 0, savings: 0 })
+  const onAdd = useCallback(() => {
+    if (tab === 'accounts') openAdd()
+    else if (tab === 'transactions') {
+      setEditing(null)
+      setTxOpen(true)
+    } else setAddNonce((n) => ({ ...n, [tab]: n[tab] + 1 }))
+  }, [tab, openAdd])
 
-  const selectTab = (id: TabId) => {
+  const selectTab = useCallback(
+    (id: TabId) => {
     if (id === tab) {
       window.scrollTo({ top: 0, behavior: 'smooth' })
       return
     }
     setTab(id)
     window.scrollTo(0, 0)
-  }
+  },
+    [tab],
+  )
 
   // The balance card is open on Accounts and floats up as a bubble everywhere else.
   const compact = tab !== 'accounts' || scrolled
 
   const render = (live: boolean) =>
     tab === 'accounts' ? (
-      <AccountsPage onEdit={live ? openEdit : noop} onAdd={live ? openAdd : noop} />
+      <Accounts onEdit={live ? openEdit : noop} onAdd={live ? openAdd : noop} />
     ) : tab === 'transactions' ? (
-      <TransactionsPage
-        onEdit={
-          live
-            ? (t) => {
-                setEditing(t)
-                setTxOpen(true)
-              }
-            : noop
-        }
-      />
+      <Transactions onEdit={live ? editTx : noop} />
     ) : tab === 'budget' ? (
-      <BudgetPage live={live} />
+      <Budget live={live} addNonce={live ? addNonce.budget : 0} />
     ) : (
-      <SavingsPage live={live} />
+      <Savings live={live} addNonce={live ? addNonce.savings : 0} />
     )
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const mirror = useMemo(() => <div className="page">{render(false)}</div>, [tab])
 
   return (
     <div className="app" data-tab={tab}>
-      <BalanceHeader compact={compact} onOpenSettings={() => setSettingsOpen(true)} />
+      <BalanceHeader compact={compact} onOpenSettings={openSettings} />
       <main ref={mainRef} className="page">
         {render(true)}
       </main>
       <TabBar
         active={tab}
         onSelect={selectTab}
-        onAdd={() => {
-          setEditing(null)
-          setTxOpen(true)
-        }}
-        addLabel="Add transaction"
+        onAdd={onAdd}
+        addLabel={ADD_LABEL[tab]}
         sourceRef={mainRef}
-        mirror={<div className="page">{render(false)}</div>}
+        mirror={mirror}
       />
       <AccountSheet open={sheet.open} account={sheet.account} onClose={() => setSheet((s) => ({ ...s, open: false }))} />
       <TransactionSheet open={txOpen} editing={editing} onClose={() => setTxOpen(false)} />
       <BudgetAlert onOpen={() => selectTab('budget')} />
-      <SettingsSheet open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+      <SettingsSheet open={settingsOpen} onClose={closeSettings} />
     </div>
   )
 }

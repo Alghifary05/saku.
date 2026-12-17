@@ -1,6 +1,7 @@
 import { Check, X } from 'lucide-react'
-import { useEffect, useState } from 'react'
-import { SYMBOL, formatTyping, parseAmount } from '../format'
+import { useState, useLayoutEffect } from 'react'
+import { SYMBOL, amountField, formatTyping, parseAmount } from '../format'
+import { CurrencySelect } from './CurrencySelect'
 import { actions, newId } from '../store'
 import { ACCOUNT_COLORS, TYPE_LABEL, TYPE_ORDER, type Account, type AccountIcon, type AccountType, type Currency } from '../types'
 import { AccountGlyph } from './AccountGlyph'
@@ -31,9 +32,7 @@ function blank(): Account {
   return { id: newId(), name: '', type: 'bank', currency: 'IDR', balance: 0, color: ACCOUNT_COLORS[0], icon: 'monogram', includeInTotal: true }
 }
 
-function toField(n: number, c: Currency) {
-  return n ? formatTyping(c === 'IDR' ? String(Math.round(n)) : n.toFixed(2), c) : ''
-}
+const toField = amountField
 
 interface Props {
   open: boolean
@@ -48,7 +47,7 @@ export function AccountSheet({ open, account, onClose }: Props) {
   const [iconTouched, setIconTouched] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!open) return
     const a = account ?? blank()
     setDraft(a)
@@ -124,24 +123,16 @@ export function AccountSheet({ open, account, onClose }: Props) {
             <span className="field-label" id="cur-label">
               Currency
             </span>
-            <div className="segmented" role="radiogroup" aria-labelledby="cur-label">
-              {(['IDR', 'USD'] as Currency[]).map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  role="radio"
-                  aria-checked={draft.currency === c}
-                  onClick={() => {
-                    if (c === draft.currency) return
-                    const n = parseAmount(amount, draft.currency)
-                    set('currency', c)
-                    setAmount(toField(n, c))
-                  }}
-                >
-                  {c === 'IDR' ? 'Rupiah' : 'US dollar'}
-                </button>
-              ))}
-            </div>
+            <CurrencySelect
+              value={draft.currency}
+              labelledBy="cur-label"
+              onChange={(c: Currency) => {
+                if (c === draft.currency) return
+                const n = parseAmount(amount, draft.currency)
+                set('currency', c)
+                setAmount(toField(n, c))
+              }}
+            />
           </div>
           <label className="field">
             <span className="field-label">{draft.type === 'credit' ? 'Amount owed' : 'Balance'}</span>

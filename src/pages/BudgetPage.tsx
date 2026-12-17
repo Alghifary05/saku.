@@ -1,5 +1,5 @@
 import { ChartPie, Gauge, Plane, Plus, Utensils } from 'lucide-react'
-import { useMemo, useState, type CSSProperties } from 'react'
+import { useMemo, useState, type CSSProperties, useEffect, useRef } from 'react'
 import { budgetPays, budgetStatus, type BudgetStatus } from '../budgets'
 import { BudgetSheet, type BudgetPreset } from '../components/BudgetSheet'
 import { CategoryGlyph } from '../components/CategoryGlyph'
@@ -22,10 +22,17 @@ function Bar({ s, showPace = true }: { s: BudgetStatus; showPace?: boolean }) {
 
 const PERIOD_WORD: Record<Budget['period'], string> = { payday: 'payday period', month: 'month', week: 'week', day: 'day', trip: 'trip' }
 
-export function BudgetPage({ live = true }: { live?: boolean }) {
+export function BudgetPage({ live = true, addNonce = 0 }: { live?: boolean; /** Goes up each time the bottom + is pressed on this tab. */ addNonce?: number }) {
   const { budgets, transactions, categories, settings } = useStore()
   const [sheet, setSheet] = useState<{ open: boolean; budget: Budget | null; preset?: BudgetPreset }>({ open: false, budget: null })
   const open = (budget: Budget | null, preset?: BudgetPreset) => live && setSheet({ open: true, budget, preset })
+  const handled = useRef(addNonce)
+  useEffect(() => {
+    if (addNonce === handled.current) return
+    handled.current = addNonce
+    open(null)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [addNonce])
   const hidden = settings.hideAmounts
   const money = (v: number, c = settings.displayCurrency) => (hidden ? hiddenMoney(c) : formatMoney(v, c))
   const short = (v: number, c = settings.displayCurrency) => (hidden ? hiddenMoney(c) : formatShort(v, c))

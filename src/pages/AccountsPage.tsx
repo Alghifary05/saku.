@@ -40,7 +40,7 @@ export function AccountsPage({ onEdit, onAdd }: Props) {
       {groups.map(({ type, items }) => {
         const subtotal = items
           .filter((a) => a.includeInTotal)
-          .reduce((s, a) => s + convert(a.balance, a.currency, settings.displayCurrency, settings.usdRate), 0)
+          .reduce((s, a) => s + convert(a.balance, a.currency, settings.displayCurrency, settings), 0)
         const isDebt = type === 'credit'
         return (
           <div className="group" key={type}>
@@ -59,7 +59,7 @@ export function AccountsPage({ onEdit, onAdd }: Props) {
                       <span className="row-name">{a.name}</span>
                       <span className="row-meta">
                         {TYPE_LABEL[a.type]}
-                        {a.currency === 'USD' && <span className="tag">USD</span>}
+                        {a.currency !== 'IDR' && <span className="tag">{a.currency}</span>}
                         {!a.includeInTotal && <span className="tag">Not in total</span>}
                       </span>
                     </span>
@@ -67,7 +67,7 @@ export function AccountsPage({ onEdit, onAdd }: Props) {
                       <span className="row-balance">{hidden ? hiddenMoney(a.currency) : formatMoney(isDebt ? -a.balance : a.balance, a.currency)}</span>
                       {a.currency !== settings.displayCurrency && !hidden && (
                         <span className="row-converted">
-                          ≈ {formatMoney(convert(isDebt ? -a.balance : a.balance, a.currency, settings.displayCurrency, settings.usdRate), settings.displayCurrency)}
+                          ≈ {formatMoney(convert(isDebt ? -a.balance : a.balance, a.currency, settings.displayCurrency, settings), settings.displayCurrency)}
                         </span>
                       )}
                     </span>

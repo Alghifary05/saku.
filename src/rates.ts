@@ -75,7 +75,7 @@ export async function refreshRates(force = false) {
     rates = next
     localStorage.setItem(KEY, JSON.stringify(next))
     status = 'idle'
-    actions.updateSettings({ usdRate: Math.round(next.perUsd.IDR * 100) / 100 })
+    actions.updateSettings({ usdRate: Math.round(next.perUsd.IDR * 100) / 100, eurRate: Math.round((next.perUsd.IDR / next.perUsd.EUR) * 100) / 100 })
   } catch {
     status = 'error'
   }

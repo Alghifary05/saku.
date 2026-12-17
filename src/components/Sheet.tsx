@@ -10,6 +10,7 @@ interface Props {
 }
 
 const CLOSE_MS = 280
+const OPEN_MS = 520
 /** How far, or how fast, a downward swipe has to go to close the sheet. */
 const SWIPE_DISTANCE = 110
 const SWIPE_SPEED = 0.6 // px per ms
@@ -43,6 +44,7 @@ export function Sheet({ open, onClose, title, leading, trailing, children }: Pro
   const innerRef = useRef<HTMLDivElement>(null)
   const originRef = useRef<HTMLElement | null>(null)
   const closeTimer = useRef(0)
+  const openTimer = useRef(0)
   const swiped = useRef(false)
   const onCloseRef = useRef(onClose)
   useEffect(() => {
@@ -55,15 +57,27 @@ export function Sheet({ open, onClose, title, leading, trailing, children }: Pro
     if (!d || !body) return
     // Point the grow and shrink animations at the control that opened the sheet, or the + button's corner.
     const aim = () => {
-      const b = body.getBoundingClientRect()
+      // Measure the untransformed box: by now the grow animation may already be scaling the body itself,
+      // which made the sheet aim at the wrong spot and look like it came from the middle.
+      const dr = d.getBoundingClientRect()
+      const left = dr.left + body.offsetLeft
+      const bottom = dr.top + body.offsetTop + body.offsetHeight
+      const b = { left, bottom, width: body.offsetWidth }
       const o = originRef.current
       const r = o && o.isConnected ? o.getBoundingClientRect() : null
       const x = r && r.width ? r.left + r.width / 2 : window.innerWidth - 48
       const y = r && r.height ? r.top + r.height / 2 : window.innerHeight - 48
       body.style.setProperty('--ox', `${x - b.left}px`)
-      body.style.setProperty('--oy', `${y - b.top}px`)
+      // Measured from the bottom edge, which stays put while the sheet changes height, so the origin never drifts.
+      body.style.setProperty('--oy', `calc(100% - ${b.bottom - y}px)`)
       // Start and end at the size of the button itself, so the sheet reads as coming out of it.
       body.style.setProperty('--s0', String(Math.min(0.3, Math.max(0.06, (r && r.width ? r.width : 56) / b.width))))
+    }
+    const fit = () => {
+      const inner = innerRef.current
+      if (!inner) return
+      const cs = getComputedStyle(body)
+      body.style.height = `${inner.offsetHeight + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom)}px`
     }
     if (open) {
       window.clearTimeout(closeTimer.current)
@@ -75,8 +89,13 @@ export function Sheet({ open, onClose, title, leading, trailing, children }: Pro
         const active = document.activeElement as HTMLElement | null
         originRef.current = lastPressed ?? (active && active !== document.body ? active : null)
         body.style.translate = ''
+        // Open at the right height straight away: no height animation while it grows out of the button.
+        body.classList.add('is-opening')
         d.showModal()
+        fit()
         aim()
+        window.clearTimeout(openTimer.current)
+        openTimer.current = window.setTimeout(() => body.classList.remove('is-opening'), OPEN_MS)
         // Focus the sheet itself so no control shows a focus ring when it opens.
         body.focus({ preventScroll: true })
       }
@@ -99,6 +118,8 @@ export function Sheet({ open, onClose, title, leading, trailing, children }: Pro
     const body = bodyRef.current
     if (!inner || !body) return
     const ro = new ResizeObserver(() => {
+      // A closed dialog measures 0: keep the last height instead of collapsing, or the next open starts from a sliver.
+      if (!inner.offsetHeight) return
       const cs = getComputedStyle(body)
       body.style.height = `${inner.offsetHeight + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom)}px`
     })
