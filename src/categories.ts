@@ -86,6 +86,26 @@ export interface Category {
   payday?: boolean
   /** Payday categories: how often this pay comes, used until Saku has learned it from 3 paydays. */
   payEvery?: 'week' | 'month'
+  /** Subcategories only: the id of the main category they sit under, e.g. Fuel under Transport. */
+  parent?: string
+}
+
+/** Main categories of one kind, in list order. */
+export function mainCategories(categories: Category[], kind: CategoryKind): Category[] {
+  const ids = new Set(categories.map((c) => c.id))
+  return categories.filter((c) => c.kind === kind && !(c.parent && ids.has(c.parent)))
+}
+
+/** The subcategories under one main category. */
+export function subcategories(categories: Category[], parentId: string): Category[] {
+  return categories.filter((c) => c.parent === parentId)
+}
+
+/** The main category a transaction counts toward: the parent for a subcategory, else itself. */
+export function mainCategoryId(categories: Category[], id: string | undefined): string | undefined {
+  if (!id) return id
+  const c = categories.find((x) => x.id === id)
+  return c?.parent && categories.some((x) => x.id === c.parent) ? c.parent : id
 }
 
 /** Every color carries white icons in light and dark mode. */
@@ -104,16 +124,16 @@ export const CATEGORY_COLORS = [
 /** The starting set. People can rename, recolor, add and delete them in Settings. */
 export const DEFAULT_CATEGORIES: Category[] = [
   { id: 'food', name: 'Food & Drinks', kind: 'expense', icon: 'utensils', color: '#D2572B' },
-  { id: 'coffee', name: 'Coffee & Snacks', kind: 'expense', icon: 'coffee', color: '#D2572B' },
+  { id: 'coffee', name: 'Coffee & Snacks', kind: 'expense', icon: 'coffee', color: '#D2572B', parent: 'food' },
   { id: 'transport', name: 'Transport', kind: 'expense', icon: 'bus', color: '#2479B5' },
-  { id: 'fuel', name: 'Fuel', kind: 'expense', icon: 'fuel', color: '#2479B5' },
-  { id: 'ride-hailing', name: 'Ride-hailing', kind: 'expense', icon: 'bike', color: '#2479B5' },
+  { id: 'fuel', name: 'Fuel', kind: 'expense', icon: 'fuel', color: '#2479B5', parent: 'transport' },
+  { id: 'ride-hailing', name: 'Ride-hailing', kind: 'expense', icon: 'bike', color: '#2479B5', parent: 'transport' },
   { id: 'shopping', name: 'Shopping', kind: 'expense', icon: 'bag', color: '#7A4BC4' },
   { id: 'bills', name: 'Bills & Utilities', kind: 'expense', icon: 'receipt', color: '#0E8F7E' },
-  { id: 'electricity', name: 'Electricity', kind: 'expense', icon: 'zap', color: '#0E8F7E' },
-  { id: 'internet', name: 'Internet & Phone', kind: 'expense', icon: 'wifi', color: '#0E8F7E' },
+  { id: 'electricity', name: 'Electricity', kind: 'expense', icon: 'zap', color: '#0E8F7E', parent: 'bills' },
+  { id: 'internet', name: 'Internet & Phone', kind: 'expense', icon: 'wifi', color: '#0E8F7E', parent: 'bills' },
   { id: 'entertainment', name: 'Entertainment', kind: 'expense', icon: 'movie', color: '#7A4BC4' },
-  { id: 'subscriptions', name: 'Subscriptions', kind: 'expense', icon: 'tv', color: '#7A4BC4' },
+  { id: 'subscriptions', name: 'Subscriptions', kind: 'expense', icon: 'tv', color: '#7A4BC4', parent: 'entertainment' },
   { id: 'health', name: 'Health', kind: 'expense', icon: 'health', color: '#C23B5A' },
   { id: 'education', name: 'Education', kind: 'expense', icon: 'school', color: '#2E9E4F' },
   { id: 'family', name: 'Family', kind: 'expense', icon: 'family', color: '#1F5FBF' },

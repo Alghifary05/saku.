@@ -247,7 +247,8 @@ export const actions = {
   },
   /** Past transactions keep their id and show as uncategorized. */
   deleteCategory(id: string) {
-    set({ ...state, categories: state.categories.filter((c) => c.id !== id) })
+    // Its subcategories stay, as main categories.
+    set({ ...state, categories: state.categories.filter((c) => c.id !== id).map((c) => (c.parent === id ? { ...c, parent: undefined } : c)) })
   },
   deleteAccount(id: string) {
     set({ ...state, accounts: state.accounts.filter((a) => a.id !== id) })

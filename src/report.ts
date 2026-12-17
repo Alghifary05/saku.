@@ -1,4 +1,4 @@
-import type { Category } from './categories'
+import { mainCategoryId, type Category } from './categories'
 import { convert } from './format'
 import { DAY, bounds, inPeriod, startOfDay, step, type Period } from './period'
 import type { Transaction } from './transactions'
@@ -79,7 +79,9 @@ export function buildReport(all: Transaction[], categories: Category[], settings
   for (const t of txs) {
     const v = convert(t.amount, t.currency, settings.displayCurrency, settings.usdRate)
     if (v >= 0) continue
-    const id = t.categoryId && categories.some((c) => c.id === t.categoryId) ? t.categoryId : 'other'
+    // Subcategories count toward their main category, e.g. Fuel shows as Transport.
+    const main = mainCategoryId(categories, t.categoryId)
+    const id = main && categories.some((c) => c.id === main) ? main : 'other'
     byCat.set(id, (byCat.get(id) ?? 0) - v)
   }
   const slices = [...byCat]

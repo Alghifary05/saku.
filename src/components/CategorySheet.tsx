@@ -1,6 +1,6 @@
 import { Check, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { CATEGORY_COLORS, CATEGORY_ICONS, type Category, type CategoryIcon, type CategoryKind } from '../categories'
+import { CATEGORY_COLORS, CATEGORY_ICONS, mainCategories, subcategories, type Category, type CategoryIcon, type CategoryKind } from '../categories'
 import { isPaydayCategory } from '../period'
 import { actions, newId, useStore } from '../store'
 import { CategoryGlyph } from './CategoryGlyph'
@@ -8,7 +8,9 @@ import { Sheet } from './Sheet'
 
 const ICON_NAMES = Object.keys(CATEGORY_ICONS) as CategoryIcon[]
 
-function blank(kind: CategoryKind): Category {
+function blank(kind: CategoryKind, parent?: Category): Category {
+  // A new subcategory starts with its main category's look.
+  if (parent) return { id: newId(), name: '', kind: parent.kind, icon: parent.icon, color: parent.color, parent: parent.id }
   return { id: newId(), name: '', kind, icon: kind === 'income' ? 'banknote' : 'bag', color: CATEGORY_COLORS[0] }
 }
 
@@ -18,21 +20,28 @@ interface Props {
   category: Category | null
   /** Starting type for a new category. */
   kind: CategoryKind
+  /** For a new subcategory: the main category it goes under. */
+  parent?: string
   onClose: () => void
 }
 
-export function CategorySheet({ open, category, kind, onClose }: Props) {
+export function CategorySheet({ open, category, kind, parent, onClose }: Props) {
+  const { categories } = useStore()
   const isNew = !category
-  const [draft, setDraft] = useState<Category>(category ?? blank(kind))
+  const parentCat = categories.find((c) => c.id === parent)
+  const [draft, setDraft] = useState<Category>(category ?? blank(kind, parentCat))
   const [confirmDelete, setConfirmDelete] = useState(false)
 
   useEffect(() => {
     if (!open) return
-    setDraft(category ?? blank(kind))
+    setDraft(category ?? blank(kind, categories.find((c) => c.id === parent)))
     setConfirmDelete(false)
-  }, [open, category, kind])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, category, kind, parent])
 
-  const { categories } = useStore()
+  // Main categories this one can go under. One that has subcategories of its own stays a main category.
+  const hasSubs = !isNew && subcategories(categories, draft.id).length > 0
+  const groups = mainCategories(categories, draft.kind).filter((c) => c.id !== draft.id)
   const isPayday = draft.kind === 'income' && (draft.payday ?? isPaydayCategory(draft.id, categories))
   const set = <K extends keyof Category>(k: K, v: Category[K]) => setDraft((d) => ({ ...d, [k]: v }))
   const canSave = draft.name.trim().length > 0
@@ -47,7 +56,7 @@ export function CategorySheet({ open, category, kind, onClose }: Props) {
     <Sheet
       open={open}
       onClose={onClose}
-      title={isNew ? 'New category' : 'Edit category'}
+      title={isNew ? (draft.parent ? 'New subcategory' : 'New category') : draft.parent ? 'Edit subcategory' : 'Edit category'}
       leading={
         <button type="button" className="glass-btn" onClick={onClose} aria-label="Cancel">
           <X size={20} aria-hidden="true" />
@@ -73,7 +82,7 @@ export function CategorySheet({ open, category, kind, onClose }: Props) {
         <div className="field-group">
           <label className="field">
             <span className="field-label">Name</span>
-            <input value={draft.name} onChange={(e) => set('name', e.target.value)} placeholder="Makan, Bensin, Pulsa" autoComplete="off" required />
+            <input value={draft.name} onChange={(e) => set('name', e.target.value)} placeholder="Groceries, Parking, Phone credit" autoComplete="off" required />
           </label>
           <div className="field">
             <span className="field-label" id="cat-kind">
@@ -81,13 +90,32 @@ export function CategorySheet({ open, category, kind, onClose }: Props) {
             </span>
             <div className="segmented" role="radiogroup" aria-labelledby="cat-kind">
               {(['expense', 'income'] as CategoryKind[]).map((k) => (
-                <button key={k} type="button" role="radio" aria-checked={draft.kind === k} onClick={() => set('kind', k)}>
+                <button key={k} type="button" role="radio" aria-checked={draft.kind === k} onClick={() => setDraft((d) => ({ ...d, kind: k, parent: k === d.kind ? d.parent : undefined }))}>
                   {k === 'expense' ? 'Expense' : 'Income'}
                 </button>
               ))}
             </div>
           </div>
         </div>
+
+        {!hasSubs && groups.length > 0 && (
+          <fieldset className="field-group">
+            <legend className="group-label">Under</legend>
+            <div className="chips cat-chips">
+              <label className="account-choice">
+                <input type="radio" name="cat-parent" checked={!draft.parent} onChange={() => set('parent', undefined)} />
+                <span>None, main category</span>
+              </label>
+              {groups.map((g) => (
+                <label key={g.id} className="account-choice">
+                  <input type="radio" name="cat-parent" checked={draft.parent === g.id} onChange={() => set('parent', g.id)} />
+                  <CategoryGlyph category={g} size={28} />
+                  <span>{g.name}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        )}
 
         {draft.kind === 'income' && (
           <>
@@ -151,7 +179,7 @@ export function CategorySheet({ open, category, kind, onClose }: Props) {
           <div className="field-group">
             {confirmDelete ? (
               <div className="confirm">
-                <p>Delete {draft.name || 'this category'}? Past transactions stay, without a category.</p>
+                <p>Delete {draft.name || 'this category'}? Past transactions stay, without a category.{hasSubs ? ' Its subcategories become main categories.' : ''}</p>
                 <div className="confirm-actions">
                   <button type="button" className="btn-plain" onClick={() => setConfirmDelete(false)}>
                     Keep

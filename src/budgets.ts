@@ -1,4 +1,4 @@
-import type { Category } from './categories'
+import { mainCategoryId, type Category } from './categories'
 import { convert } from './format'
 import { DAY, payGap, paydays, startOfDay } from './period'
 import type { Budget } from './plans'
@@ -71,16 +71,17 @@ export function windowAt(b: Budget, pays: number[], gapDays: number, back = 0, n
   }
 }
 
-function matches(b: Budget, t: Transaction) {
+function matches(b: Budget, t: Transaction, categories: Category[]) {
   if (t.sample || t.kind || t.amount >= 0) return false
-  if (b.categoryIds.length && !b.categoryIds.includes(t.categoryId ?? '')) return false
+  // A budget on a main category also counts its subcategories (a Transport budget includes Fuel).
+  if (b.categoryIds.length && !b.categoryIds.includes(t.categoryId ?? '') && !b.categoryIds.includes(mainCategoryId(categories, t.categoryId) ?? '')) return false
   if (b.period === 'trip' && t.notTrips?.includes(b.id)) return false
   return true
 }
 
-function spentIn(b: Budget, txs: Transaction[], from: number, to: number, settings: Settings) {
+function spentIn(b: Budget, txs: Transaction[], categories: Category[], from: number, to: number, settings: Settings) {
   let s = 0
-  for (const t of txs) if (t.at >= from && t.at < to && matches(b, t)) s -= convert(t.amount, t.currency, b.currency, settings.usdRate)
+  for (const t of txs) if (t.at >= from && t.at < to && matches(b, t, categories)) s -= convert(t.amount, t.currency, b.currency, settings.usdRate)
   return s
 }
 
@@ -94,7 +95,7 @@ export function budgetStatus(b: Budget, txs: Transaction[], categories: Category
   const w = windowAt(b, pays, gapDays, 0, now) ?? { start: startOfDay(now), end: startOfDay(now) + DAY, estimated: false }
   const today = startOfDay(now)
   const created = startOfDay(b.createdAt)
-  const spent = spentIn(b, txs, w.start, w.end, settings)
+  const spent = spentIn(b, txs, categories, w.start, w.end, settings)
   const pace = Math.min(1, Math.max(0, (now - w.start) / (w.end - w.start)))
 
   const tone = (ratio: number, pace: number): Tone => (ratio > 1.0001 ? 'bad' : ratio >= 0.8 || ratio > pace + 0.15 ? 'warn' : 'good')
@@ -108,11 +109,11 @@ export function budgetStatus(b: Budget, txs: Transaction[], categories: Category
     const daysLeft = phase === 'active' ? days - dayNo + 1 : phase === 'upcoming' ? days : 0
     const amountTotal = b.kind === 'daily' ? b.amount * days : b.amount
     const left = amountTotal - spent
-    const spentBefore = spentIn(b, txs, from, today, settings)
+    const spentBefore = spentIn(b, txs, categories, from, today, settings)
     const perDay = phase === 'active' ? Math.max(0, amountTotal - spentBefore) / daysLeft : amountTotal / days
     // Biggest category, for the summary once the trip is over.
     const byCat = new Map<string, number>()
-    for (const t of txs) if (t.at >= w.start && t.at < w.end && matches(b, t)) byCat.set(t.categoryId ?? '', (byCat.get(t.categoryId ?? '') ?? 0) - t.amount)
+    for (const t of txs) if (t.at >= w.start && t.at < w.end && matches(b, t, categories)) byCat.set(t.categoryId ?? '', (byCat.get(t.categoryId ?? '') ?? 0) - t.amount)
     const top = [...byCat].sort((a, c) => c[1] - a[1])[0]?.[0]
     const ratio = amountTotal ? spent / amountTotal : 0
     return {
@@ -131,8 +132,8 @@ export function budgetStatus(b: Budget, txs: Transaction[], categories: Category
   if (b.kind === 'daily') {
     const first = Math.max(w.start, created)
     const daysBefore = Math.max(0, Math.round((today - first) / DAY))
-    const spentToday = spentIn(b, txs, today, today + DAY, settings)
-    const spentBefore = spentIn(b, txs, first, today, settings)
+    const spentToday = spentIn(b, txs, categories, today, today + DAY, settings)
+    const spentBefore = spentIn(b, txs, categories, first, today, settings)
     const carried = b.rollover ? b.amount * daysBefore - spentBefore : 0
     const allowance = b.amount + carried
     const left = allowance - spentToday
@@ -157,7 +158,7 @@ export function budgetStatus(b: Budget, txs: Transaction[], categories: Category
     for (let i = 1; i < 400; i++) {
       const pw = windowAt(b, pays, gapDays, i, now)
       if (!pw || pw.end <= created) break
-      carried += b.amount - spentIn(b, txs, Math.max(pw.start, created), pw.end, settings)
+      carried += b.amount - spentIn(b, txs, categories, Math.max(pw.start, created), pw.end, settings)
     }
   }
   const available = b.amount + carried

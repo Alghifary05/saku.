@@ -2,7 +2,7 @@ import { Check, ChevronLeft, ChevronRight, Plus, Shapes, Sheet as SheetIcon } fr
 import { useEffect, useState } from 'react'
 import { formatNumber } from '../format'
 import { actions, useStore } from '../store'
-import type { Category, CategoryKind } from '../categories'
+import { mainCategories, subcategories, type Category, type CategoryKind } from '../categories'
 import type { Currency } from '../types'
 import { CategoryGlyph } from './CategoryGlyph'
 import { CategorySheet } from './CategorySheet'
@@ -16,14 +16,14 @@ export function SettingsSheet({ open, onClose }: { open: boolean; onClose: () =>
   const [page, setPage] = useState<'main' | 'categories' | 'sheet'>('main')
   const sync = useSync()
   const [kind, setKind] = useState<CategoryKind>('expense')
-  const [editor, setEditor] = useState<{ open: boolean; category: Category | null; kind: CategoryKind }>({ open: false, category: null, kind: 'expense' })
+  const [editor, setEditor] = useState<{ open: boolean; category: Category | null; kind: CategoryKind; parent?: string }>({ open: false, category: null, kind: 'expense' })
   useEffect(() => {
     if (open) setPage('main')
   }, [open])
 
   const done = () => onClose()
 
-  const shown = categories.filter((c) => c.kind === kind)
+  const shown = mainCategories(categories, kind)
 
   return (
     <>
@@ -105,33 +105,58 @@ export function SettingsSheet({ open, onClose }: { open: boolean; onClose: () =>
                 </button>
               ))}
             </div>
-            <ul className="list" key={kind}>
+            <div className="cat-groups" key={kind}>
               {shown.map((c) => (
-                <li key={c.id}>
-                  <button type="button" className="row row-compact" onClick={() => setEditor({ open: true, category: c, kind })}>
-                    <CategoryGlyph category={c} size={32} />
-                    <span className="row-main">
-                      <span className="row-name">{c.name}</span>
+                <ul className="list cat-group" key={c.id}>
+                  <li>
+                    <button type="button" className="row row-compact" onClick={() => setEditor({ open: true, category: c, kind })}>
+                      <CategoryGlyph category={c} size={32} />
+                      <span className="row-main">
+                        <span className="row-name">{c.name}</span>
+                      </span>
+                      <ChevronRight className="row-chevron" size={18} aria-hidden="true" />
+                    </button>
+                  </li>
+                  {subcategories(categories, c.id).map((sc) => (
+                    <li key={sc.id} className="cat-sub">
+                      <button type="button" className="row row-compact" onClick={() => setEditor({ open: true, category: sc, kind })}>
+                        <CategoryGlyph category={sc} size={26} />
+                        <span className="row-main">
+                          <span className="row-name">{sc.name}</span>
+                        </span>
+                        <ChevronRight className="row-chevron" size={18} aria-hidden="true" />
+                      </button>
+                    </li>
+                  ))}
+                  <li className="cat-sub">
+                    <button type="button" className="row row-compact row-add" onClick={() => setEditor({ open: true, category: null, kind, parent: c.id })}>
+                      <span className="row-add-icon row-add-icon-sm" aria-hidden="true">
+                        <Plus size={16} />
+                      </span>
+                      <span className="row-main">
+                        <span className="row-name">Add subcategory</span>
+                      </span>
+                    </button>
+                  </li>
+                </ul>
+              ))}
+              <ul className="list">
+                <li>
+                  <button type="button" className="row row-compact row-add" onClick={() => setEditor({ open: true, category: null, kind })}>
+                    <span className="row-add-icon" aria-hidden="true">
+                      <Plus size={18} />
                     </span>
-                    <ChevronRight className="row-chevron" size={18} aria-hidden="true" />
+                    <span className="row-main">
+                      <span className="row-name">Add category</span>
+                    </span>
                   </button>
                 </li>
-              ))}
-              <li>
-                <button type="button" className="row row-compact row-add" onClick={() => setEditor({ open: true, category: null, kind })}>
-                  <span className="row-add-icon" aria-hidden="true">
-                    <Plus size={18} />
-                  </span>
-                  <span className="row-main">
-                    <span className="row-name">Add category</span>
-                  </span>
-                </button>
-              </li>
-            </ul>
+              </ul>
+            </div>
           </div>
         )}
       </Sheet>
-      <CategorySheet open={editor.open} category={editor.category} kind={editor.kind} onClose={() => setEditor((e) => ({ ...e, open: false }))} />
+      <CategorySheet open={editor.open} category={editor.category} kind={editor.kind} parent={editor.parent} onClose={() => setEditor((e) => ({ ...e, open: false }))} />
     </>
   )
 }

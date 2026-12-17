@@ -1,6 +1,6 @@
 import { ArrowUpDown, CalendarDays, Check, ChevronLeft, ChevronRight, ChevronsUpDown, Delete, NotebookPen, Pencil, Plane, Plus, Shapes, X } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
-import type { Category, CategoryKind } from '../categories'
+import { Fragment, useEffect, useRef, useState } from 'react'
+import { mainCategories, mainCategoryId, subcategories, type Category, type CategoryKind } from '../categories'
 import { SYMBOL, convert, formatMoney, formatTyping, hiddenMoney } from '../format'
 import { actions, newId, useStore } from '../store'
 import type { Transaction } from '../transactions'
@@ -92,11 +92,14 @@ export function TransactionSheet({ open, onClose, editing = null }: { open: bool
   const [offTrips, setOffTrips] = useState<string[]>([])
   const [editor, setEditor] = useState<{ open: boolean; category: Category | null; kind?: CategoryKind }>({ open: false, category: null })
   const dateRef = useRef<HTMLInputElement>(null)
+  /** The main category whose subcategories are showing in a picker. '' = all closed. */
+  const [openParent, setOpenParent] = useState<string | null>(null)
 
   useEffect(() => {
     if (!open) return
     setStep('pick')
     setPanel('keypad')
+    setOpenParent(null)
     setCategoryId('')
     setToId('')
     setRaw('')
@@ -214,7 +217,6 @@ export function TransactionSheet({ open, onClose, editing = null }: { open: bool
 
   const money = (v: number, c: Currency) => (settings.hideAmounts ? hiddenMoney(c) : formatMoney(v, c))
   const isIncome = mode === 'income'
-  const shown = categories.filter((c) => c.kind === (isTransfer ? catKind : mode))
   // Left box: where the money comes from (an account, or an income category). Right box: where it goes.
   const openSource = () => {
     setSourceTab(isIncome ? 'income' : 'account')
@@ -252,22 +254,57 @@ export function TransactionSheet({ open, onClose, editing = null }: { open: bool
     </div>
   )
 
-  const categoryTiles = (onPick: (c: Category) => void, selected?: string, kind?: CategoryKind) => (
-    <div className="tile-grid">
-      {(kind ? categories.filter((c) => c.kind === kind) : shown).map((c) => (
-        <button key={c.id} type="button" className="tile" aria-pressed={selected ? c.id === selected : undefined} onClick={() => onPick(c)}>
-          <CategoryGlyph category={c} size={36} />
-          <span className="tile-name">{c.name}</span>
+  /**
+   * Category picker. Main categories are tiles; one with subcategories opens a row of them right
+   * below it (the main category itself is the first choice there).
+   */
+  const categoryTiles = (onPick: (c: Category) => void, selected?: string, kind?: CategoryKind) => {
+    const k = kind ?? (isTransfer ? catKind : (mode as CategoryKind))
+    const mains = mainCategories(categories, k)
+    const selMain = selected ? mainCategoryId(categories, selected) : undefined
+    const expanded = openParent ?? (selMain && subcategories(categories, selMain).length ? selMain : '')
+    return (
+      <div className="tile-grid tile-grid-cats">
+        {mains.map((c) => {
+          const subs = subcategories(categories, c.id)
+          const isOpen = subs.length > 0 && expanded === c.id
+          return (
+            <Fragment key={c.id}>
+              <button
+                type="button"
+                className="tile"
+                aria-pressed={selected ? selMain === c.id : undefined}
+                aria-expanded={subs.length ? isOpen : undefined}
+                onClick={() => (subs.length ? setOpenParent(isOpen ? '' : c.id) : onPick(c))}
+              >
+                <CategoryGlyph category={c} size={36} />
+                <span className="tile-text">
+                  <span className="tile-name">{c.name}</span>
+                  {subs.length > 0 && <span className="tile-sub">{subs.map((x) => x.name).join(', ')}</span>}
+                </span>
+              </button>
+              {isOpen && (
+                <div className="sub-tiles" role="group" aria-label={`${c.name} subcategories`}>
+                  {[c, ...subs].map((sc) => (
+                    <button key={sc.id} type="button" className="sub-tile" aria-pressed={selected ? selected === sc.id : undefined} onClick={() => onPick(sc)}>
+                      <CategoryGlyph category={sc} size={26} />
+                      <span>{sc.id === c.id ? `${c.name}, general` : sc.name}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </Fragment>
+          )
+        })}
+        <button type="button" className="tile tile-add" onClick={() => setEditor({ open: true, category: null, kind })}>
+          <span className="tile-add-icon" aria-hidden="true">
+            <Plus size={20} />
+          </span>
+          <span className="tile-name">New category</span>
         </button>
-      ))}
-      <button type="button" className="tile tile-add" onClick={() => setEditor({ open: true, category: null, kind })}>
-        <span className="tile-add-icon" aria-hidden="true">
-          <Plus size={20} />
-        </span>
-        <span className="tile-name">New category</span>
-      </button>
-    </div>
-  )
+      </div>
+    )
+  }
 
   return (
     <>
