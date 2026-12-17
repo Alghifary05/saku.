@@ -3309,9 +3309,10 @@ fieldset.field-group {
   box-shadow: inset 0 0 0 0.5px var(--separator);
 }
 
-.rates-flag > span {
-  font-size: 46px;
-  line-height: 1;
+.rates-flag > svg {
+  width: 100%;
+  height: 100%;
+  display: block;
 }
 
 .rates-code {

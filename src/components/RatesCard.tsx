@@ -1,9 +1,9 @@
 import { RefreshCw } from 'lucide-react'
 import { useEffect } from 'react'
+import { Flag } from './Flag'
 import { rateIn, refreshRates, useRates, type RateCode } from '../rates'
 import { useStore } from '../store'
 
-const FLAG: Record<RateCode, string> = { USD: '🇺🇸', EUR: '🇪🇺', IDR: '🇮🇩' }
 const NAME: Record<RateCode, string> = { USD: 'US dollar', EUR: 'Euro', IDR: 'Rupiah' }
 const ORDER: RateCode[] = ['USD', 'EUR', 'IDR']
 
@@ -55,7 +55,7 @@ export function RatesCard() {
               <div className="rates-row" key={c}>
                 <span className="rates-cur">
                   <span className="rates-flag" aria-hidden="true">
-                    <span>{FLAG[c]}</span>
+                    <Flag code={c} />
                   </span>
                   <span>
                     <span className="rates-code">{unit > 1 ? `${new Intl.NumberFormat('id-ID').format(unit)} ${c}` : c}</span>
