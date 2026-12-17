@@ -3653,3 +3653,19 @@ fieldset.field-group {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
+
+/* ---------- Settings > Learned ---------- */
+.learned-intro {
+  margin-top: 0;
+}
+
+.learned-row {
+  cursor: default;
+}
+
+.learned-meta {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

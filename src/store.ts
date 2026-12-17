@@ -4,6 +4,7 @@ import { convert } from './format'
 import type { Transaction } from './transactions'
 import type { Budget, SavingsGoal } from './plans'
 import type { Account, Settings } from './types'
+import { applyRules, learn, ruleKey, teaches, type Rule } from './rules'
 
 export interface State {
   accounts: Account[]
@@ -11,6 +12,8 @@ export interface State {
   categories: Category[]
   goals: SavingsGoal[]
   budgets: Budget[]
+  /** Categories and notes learned from your own edits, by title. */
+  rules: Rule[]
   settings: Settings
 }
 
@@ -22,6 +25,7 @@ const seed: State = {
   categories: DEFAULT_CATEGORIES,
   goals: [],
   budgets: [],
+  rules: [],
   settings: { displayCurrency: 'IDR', usdRate: 16700, eurRate: 19500, hideAmounts: false },
 }
 
@@ -37,6 +41,7 @@ function load(): State {
         categories: parsed.categories ?? seed.categories,
         goals: parsed.goals ?? [],
         budgets: parsed.budgets ?? [],
+        rules: parsed.rules ?? [],
         settings: { ...seed.settings, ...parsed.settings },
       }
     }
@@ -50,8 +55,8 @@ let state: State = load()
 const listeners = new Set<() => void>()
 
 /* ---------- Change tracking for the Google Sheet sync ---------- */
-export type Table = 'accounts' | 'transactions' | 'categories' | 'goals' | 'budgets'
-export const TABLES: Table[] = ['accounts', 'transactions', 'categories', 'goals', 'budgets']
+export type Table = 'accounts' | 'transactions' | 'categories' | 'goals' | 'budgets' | 'rules'
+export const TABLES: Table[] = ['accounts', 'transactions', 'categories', 'goals', 'budgets', 'rules']
 /** Settings that follow you between devices. The dollar rate and hidden amounts stay per device. */
 export const SYNCED_SETTINGS = ['displayCurrency'] as const
 /** Ids (and setting keys) changed since the last sync, with when they changed. */
@@ -61,11 +66,11 @@ const DIRTY_KEY = 'saku:dirty'
 function loadDirty(): Dirty {
   try {
     const raw = localStorage.getItem(DIRTY_KEY)
-    if (raw) return { accounts: {}, transactions: {}, categories: {}, goals: {}, budgets: {}, settings: {}, ...JSON.parse(raw) }
+    if (raw) return { accounts: {}, transactions: {}, categories: {}, goals: {}, budgets: {}, rules: {}, settings: {}, ...JSON.parse(raw) }
   } catch {
     /* start clean */
   }
-  return { accounts: {}, transactions: {}, categories: {}, goals: {}, budgets: {}, settings: {} }
+  return { accounts: {}, transactions: {}, categories: {}, goals: {}, budgets: {}, rules: {}, settings: {} }
 }
 
 let dirty: Dirty = loadDirty()
@@ -131,11 +136,11 @@ export const syncStore = {
     }
     localStorage.setItem(DIRTY_KEY, JSON.stringify(dirty))
   },
-  /** Marks everything as changed, for the first sync into an empty Sheet. */
-  markAll() {
+  /** Marks everything (or one table) as changed, for the first sync into an empty Sheet. */
+  markAll(only?: Table) {
     const now = Date.now()
-    for (const t of TABLES) for (const r of state[t] as { id: string; sample?: boolean }[]) if (!r.sample) dirty[t][r.id] = now
-    for (const k of SYNCED_SETTINGS) dirty.settings[k] = now
+    for (const t of only ? [only] : TABLES) for (const r of state[t] as { id: string; sample?: boolean }[]) if (!r.sample) dirty[t][r.id] = now
+    if (!only) for (const k of SYNCED_SETTINGS) dirty.settings[k] = now
     localStorage.setItem(DIRTY_KEY, JSON.stringify(dirty))
   },
   onChange(l: () => void) {
@@ -207,7 +212,7 @@ export const actions = {
   },
   /** Records a transaction and moves the account's balance by the same amount. Transfers move both accounts. */
   addTransaction(tx: Transaction) {
-    set({ ...state, transactions: [tx, ...state.transactions], accounts: applyToAccounts(state.accounts, tx, 1) })
+    set(teach({ ...state, transactions: [tx, ...state.transactions], accounts: applyToAccounts(state.accounts, tx, 1) }, tx, true, true))
   },
   /** Removes a transaction and takes its effect back out of the account balances. Returns it so it can be restored. */
   deleteTransaction(id: string): Transaction | undefined {
@@ -221,14 +226,24 @@ export const actions = {
     const old = state.transactions.find((t) => t.id === tx.id)
     if (!old) return
     const accounts = applyToAccounts(applyToAccounts(state.accounts, old, -1), tx, 1)
-    set({ ...state, transactions: state.transactions.map((t) => (t.id === tx.id ? tx : t)), accounts })
+    const next = { ...state, transactions: state.transactions.map((t) => (t.id === tx.id ? tx : t)), accounts }
+    // An import still waiting for ✓ is learned from when it's confirmed, so it counts once.
+    // Otherwise only what changed counts: a new title counts as a fresh choice of both.
+    const waiting = tx.imported && !tx.imported.reviewed
+    const retitled = ruleKey(old.title) !== ruleKey(tx.title)
+    set(waiting ? next : teach(next, tx, retitled || old.categoryId !== tx.categoryId, retitled || ruleKey(old.note) !== ruleKey(tx.note)))
   },
   /** The ✓ on an imported entry: hides its Edit and ✓ buttons. Balances already moved on import. */
   confirmImported(id: string) {
-    set({
-      ...state,
-      transactions: state.transactions.map((t) => (t.id === id && t.imported ? { ...t, imported: { ...t.imported, reviewed: true } } : t)),
-    })
+    const tx = state.transactions.find((t) => t.id === id && t.imported)
+    if (!tx) return
+    const next = { ...state, transactions: state.transactions.map((t) => (t === tx ? { ...t, imported: { ...t.imported!, reviewed: true } } : t)) }
+    // ✓ means "this is right": it counts as choosing this category and note for the title.
+    set(teach(next, tx, true, true))
+  },
+  /** Settings > Learned: forget what Saku learned for one title. */
+  forgetRule(id: string) {
+    set({ ...state, rules: state.rules.filter((r) => r.id !== id) })
   },
   /** Undo for deleteTransaction. */
   restoreTransaction(tx: Transaction) {
@@ -267,6 +282,26 @@ export const actions = {
   updateSettings(patch: Partial<Settings>) {
     set({ ...state, settings: { ...state.settings, ...patch } })
   },
+}
+
+/**
+ * Counts this entry's category and note toward what Saku learns for its title. When that makes
+ * Saku learn something new, imports with the same title that still wait for ✓ get it too.
+ */
+function teach(s: State, tx: Transaction, category: boolean, note: boolean): State {
+  if (!teaches(tx) || (!category && !note)) return s
+  const rules = learn(s.rules, tx.title, { category: category ? tx.categoryId : undefined, note: note ? tx.note : undefined })
+  if (rules === s.rules) return s
+  const key = ruleKey(tx.title)
+  const before = s.rules.find((r) => r.id === key)
+  const after = rules.find((r) => r.id === key)!
+  let transactions = s.transactions
+  if (before?.category.value !== after.category.value || before?.note.value !== after.note.value) {
+    transactions = transactions.map((t) =>
+      t.id !== tx.id && t.imported && !t.imported.reviewed && ruleKey(t.title) === key ? applyRules(t, [after], s.categories) : t,
+    )
+  }
+  return { ...s, rules, transactions }
 }
 
 export function newId(): string {

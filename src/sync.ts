@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { SYNCED_SETTINGS, syncStore, TABLES, type Dirty, type State, type Table } from './store'
 import type { Transaction } from './transactions'
+import { applyRules, CATEGORY_REPEATS, NOTE_REPEATS, progress, type Rule } from './rules'
 import type { Currency, Settings } from './types'
 
 /** Saku keeps its data in the "Saku" Google Sheet through a small Apps Script web app. No API keys. */
@@ -32,7 +33,8 @@ interface InboxRow {
 interface Response {
   ok: boolean
   error?: string
-  tables: Record<Table, Row[]>
+  /** A script from before learning has no rules tab: that table is missing, not empty. */
+  tables: Partial<Record<Table, Row[]>>
   settings: { key: string; value: unknown; updated: number }[]
   inbox: InboxRow[]
 }
@@ -142,6 +144,17 @@ function view(table: Table, r: Record<string, unknown>, s: State): Record<string
       'Gmail ID': t.imported?.gmailId ?? '',
     }
   }
+  if (table === 'rules') {
+    const rule = r as unknown as Rule
+    const catName = (id: string) => s.categories.find((c) => c.id === id)?.name ?? ''
+    const learning = [progress(rule.category, CATEGORY_REPEATS, catName), progress(rule.note, NOTE_REPEATS, (n) => `“${n}”`)].filter(Boolean)
+    return {
+      Title: rule.title,
+      Category: rule.category.value ? catName(rule.category.value) : '',
+      Note: rule.note.value ?? '',
+      Learning: learning.join(', '),
+    }
+  }
   if (table === 'accounts') return { Name: r.name, Type: r.type, Currency: r.currency, Balance: r.balance, 'In total': r.includeInTotal }
   return { Name: r.name ?? '' }
 }
@@ -243,7 +256,7 @@ async function run() {
       // A Sheet with only the template's categories counts as empty, so nothing you entered before connecting is lost.
       // The template's starting Cash account (still at zero) doesn't count either.
       const starter = (r: { id: string; deleted: boolean; data: unknown }) => r.deleted || (r.id === 'cash' && !(r.data as { balance?: number } | null)?.balance)
-      const empty = res.tables.transactions.length === 0 && res.tables.accounts.every(starter)
+      const empty = !res.tables.transactions?.length && (res.tables.accounts ?? []).every(starter)
       if (empty) syncStore.markAll()
       else syncStore.clearDirty(JSON.parse(JSON.stringify(syncStore.dirty())))
     }
@@ -273,7 +286,13 @@ function merge(res: Response) {
   const next = { ...s } as State
   for (const t of TABLES) {
     const local = s[t] as unknown as { id: string; sample?: boolean }[]
-    const server = new Map(res.tables[t].map((r) => [r.id, r]))
+    const rows = res.tables[t]
+    if (!rows) {
+      // Older script without this tab: keep what this device has, and send it again once the script is updated.
+      syncStore.markAll(t)
+      continue
+    }
+    const server = new Map(rows.map((r) => [r.id, r]))
     const out: unknown[] = []
     // Keep local order where possible, so lists don't jump around.
     for (const r of local) {
@@ -301,7 +320,8 @@ function takeInbox(rows: InboxRow[]): { count: number; ids: string[] } {
   const s = syncStore.get()
   const have = new Set(s.transactions.map((t) => t.id))
   const parsed = rows.map((r) => fromInbox(r, s)).filter((t): t is Transaction => !!t)
-  const fresh = parsed.filter((t) => !have.has(t.id))
+  // What Saku learned from your edits wins over the email check's guess.
+  const fresh = parsed.filter((t) => !have.has(t.id)).map((t) => applyRules(t, s.rules, s.categories))
   if (fresh.length) syncStore.addImported(fresh)
   return { count: fresh.length, ids: parsed.map((t) => t.imported!.gmailId) }
 }

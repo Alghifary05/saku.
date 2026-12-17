@@ -39,6 +39,8 @@ tab other than Inbox.
    - Accounts tab, column B "Name" (skip rows where column H "Deleted" is TRUE). These are my account names.
    - Categories tab, column B "Name" (skip deleted rows). These are my categories.
    - Inbox tab, column A "Gmail ID": every message ID already added. Never add one of these again.
+   - Rules tab, column B "Title" (skip deleted rows, and skip it if the tab doesn't exist). These are
+     shop names Saku has learned a category or note for.
 
 2. Search Gmail with: category:purchases -label:Saku/Imported newer_than:10d
    Read each matching message (all pages of results).
@@ -47,7 +49,9 @@ tab other than Inbox.
    (skip promotions, newsletters, OTPs, shipping notices without a new charge, and failed or
    cancelled payments), extract:
    - Date: when the payment happened, local time, as text "YYYY-MM-DD HH:mm" (use the email's date if the body has none).
-   - Merchant: short shop or payee name.
+   - Merchant: short shop or payee name. If it is the same shop as a Title in the Rules tab, write
+     that Title exactly, letter for letter, so Saku recognises it. Otherwise write the name the
+     same way every time (e.g. always "Captain Barbershop", never "CAPTAIN BARBERSHOP JKT").
    - Amount: the total actually paid, as a plain positive number with no symbols or thousands
      separators (Rp158.500 becomes 158500; $11.99 becomes 11.99).
    - Currency: IDR, USD or EUR (ISO code).

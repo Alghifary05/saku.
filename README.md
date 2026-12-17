@@ -124,6 +124,14 @@ access. Done: your Sheet checks Gmail every 6 hours.
   doesn't fill in categories and shop names are sometimes off. You can tidy them up in Saku.
 - To stop it: run `turnOffEmailImport`.
 
+**Saku learns from your edits.** When you give the same title the same category 3 times in a row
+(edit, ✓ or add it yourself), new entries with that title get that category by themselves,
+imported purchases included. The same note 6 times in a row is filled in too. Choose something
+else that many times and it switches. Only the exact same title counts (capital letters and
+extra spaces don't matter). See and forget what it learned in **Settings > Learned**; it's kept
+in the Sheet's **Rules** tab. Sheets set up before this need the new `Code.gs` pasted in (see
+below) to keep the Rules tab; until then Saku keeps them on the device.
+
 ### Option B: Claude (smarter at reading emails)
 
 If you have a Claude account with the Gmail and Google Sheets connectors, Claude can read your
@@ -153,7 +161,9 @@ above the code), paste, and press **Ctrl+S** / **Cmd+S**. Don't run anything the
 When `apps-script/Code.gs` changes, paste the new version into the
 [template Sheet](https://docs.google.com/spreadsheets/d/1Ydj3MfNjMAoxz9ngdfgv7IYG4WQ4SOwpnUQT5D_E5b8/edit)
 (Extensions > Apps Script) so new copies get it. Existing copies keep their old code until their
-owner pastes the new one. Don't run `setup` in the template itself.
+owner pastes the new one. Don't run `setup` in the template itself. After pasting into a connected Sheet, also open **Deploy > Manage deployments**, click the
+pencil, set **Version** to **New version** and click **Deploy**, so the web app runs the new code
+(the link stays the same).
 
 Want your own copy of Saku? Fork this repo, open **Settings > Pages** in your fork, set Source to
 **GitHub Actions**, and push. Your app will be at `https://<username>.github.io/<repo-name>/`.
