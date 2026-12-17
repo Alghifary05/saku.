@@ -247,7 +247,9 @@ async function run() {
       // First sync on this device: an empty Sheet takes this device's data, otherwise the Sheet wins.
       res = await call({ key: config!.key, push: {} })
       // A Sheet with only the template's categories counts as empty, so nothing you entered before connecting is lost.
-      const empty = (['accounts', 'transactions'] as Table[]).every((t) => res.tables[t].length === 0)
+      // The template's starting Cash account (still at zero) doesn't count either.
+      const starter = (r: { id: string; deleted: boolean; data: unknown }) => r.deleted || (r.id === 'cash' && !(r.data as { balance?: number } | null)?.balance)
+      const empty = res.tables.transactions.length === 0 && res.tables.accounts.every(starter)
       if (empty) syncStore.markAll()
       else syncStore.clearDirty(JSON.parse(JSON.stringify(syncStore.dirty())))
     }

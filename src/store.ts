@@ -17,10 +17,7 @@ export interface State {
 const KEY = 'saku:v1'
 
 const seed: State = {
-  accounts: [
-    { id: 'bca', name: 'BCA', type: 'bank', currency: 'IDR', balance: 0, color: '#1F5FBF', icon: 'monogram', includeInTotal: true },
-    { id: 'mandiri', name: 'Mandiri', type: 'bank', currency: 'IDR', balance: 0, color: '#16325C', icon: 'monogram', includeInTotal: true },
-  ],
+  accounts: [{ id: 'cash', name: 'Cash', type: 'cash', currency: 'IDR', balance: 0, color: '#2E9E4F', icon: 'cash', includeInTotal: true }],
   transactions: [],
   categories: DEFAULT_CATEGORIES,
   goals: [],

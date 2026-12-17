@@ -33,6 +33,11 @@ var HEADERS = {
   Settings: ['Key', 'Value', 'Updated'],
 };
 
+/** The account a new Sheet starts with. */
+var DEFAULT_ACCOUNTS = [
+  {"id": "cash", "name": "Cash", "type": "cash", "currency": "IDR", "balance": 0, "color": "#2E9E4F", "icon": "cash", "includeInTotal": true},
+];
+
 /** Categories a new Sheet starts with. Edit them in Saku afterwards (Settings > Categories). */
 var DEFAULT_CATEGORIES = [
   {"id": "food", "name": "Food & Drinks", "kind": "expense", "icon": "utensils", "color": "#D2572B"},
@@ -86,6 +91,12 @@ function setup() {
     var now = Date.now();
     var rows = DEFAULT_CATEGORIES.map(function (c) { return [c.id, c.name, now, '', JSON.stringify(c)]; });
     cats.getRange(2, 1, rows.length, 5).setValues(rows);
+  }
+  var accts = ss.getSheetByName('Accounts');
+  if (accts.getLastRow() <= 1) {
+    var t = Date.now();
+    var arows = DEFAULT_ACCOUNTS.map(function (a) { return [a.id, a.name, a.type, a.currency, a.balance, a.includeInTotal, t, '', JSON.stringify(a)]; });
+    accts.getRange(2, 1, arows.length, 9).setValues(arows);
   }
   // Remove the empty "Sheet1" a new spreadsheet starts with.
   var blank = ss.getSheetByName('Sheet1');
