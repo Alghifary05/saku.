@@ -1,0 +1,56 @@
+export type Currency = 'IDR' | 'USD'
+
+export type AccountType = 'bank' | 'ewallet' | 'cash' | 'savings' | 'investment' | 'credit'
+
+export type AccountIcon = 'monogram' | 'bank' | 'wallet' | 'phone' | 'cash' | 'piggy' | 'chart' | 'card' | 'coins'
+
+export interface Account {
+  id: string
+  name: string
+  type: AccountType
+  currency: Currency
+  /** For credit accounts this is the amount owed, stored as a positive number. */
+  balance: number
+  color: string
+  icon: AccountIcon
+  includeInTotal: boolean
+}
+
+export interface Settings {
+  displayCurrency: Currency
+  /** Rupiah per 1 US dollar, set by the user. */
+  usdRate: number
+  hideAmounts: boolean
+}
+
+export const TYPE_LABEL: Record<AccountType, string> = {
+  bank: 'Bank',
+  ewallet: 'E-wallet',
+  cash: 'Cash',
+  savings: 'Savings',
+  investment: 'Investment',
+  credit: 'Credit card',
+}
+
+export const GROUP_LABEL: Record<AccountType, string> = {
+  bank: 'Banks',
+  ewallet: 'E-wallets',
+  cash: 'Cash',
+  savings: 'Savings',
+  investment: 'Investments',
+  credit: 'Credit cards',
+}
+
+export const TYPE_ORDER: AccountType[] = ['bank', 'ewallet', 'cash', 'savings', 'investment', 'credit']
+
+export const ACCOUNT_COLORS = [
+  '#1F5FBF', // bank blue
+  '#16325C', // navy
+  '#0E8F7E', // teal
+  '#2E9E4F', // green
+  '#C99412', // ochre
+  '#D2572B', // orange
+  '#C23B5A', // raspberry
+  '#7A4BC4', // violet
+  '#4A5268', // slate
+]

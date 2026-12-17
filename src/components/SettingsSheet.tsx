@@ -1,0 +1,137 @@
+import { Check, ChevronLeft, ChevronRight, Plus, Shapes, Sheet as SheetIcon } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { formatNumber } from '../format'
+import { actions, useStore } from '../store'
+import type { Category, CategoryKind } from '../categories'
+import type { Currency } from '../types'
+import { CategoryGlyph } from './CategoryGlyph'
+import { CategorySheet } from './CategorySheet'
+import { Sheet } from './Sheet'
+import { SheetSyncPage } from './SheetSyncPage'
+import { useSync } from '../sync'
+
+/** Settings with an iOS-style push to sub-pages, starting with Categories. */
+export function SettingsSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { settings, categories } = useStore()
+  const [page, setPage] = useState<'main' | 'categories' | 'sheet'>('main')
+  const sync = useSync()
+  const [kind, setKind] = useState<CategoryKind>('expense')
+  const [editor, setEditor] = useState<{ open: boolean; category: Category | null; kind: CategoryKind }>({ open: false, category: null, kind: 'expense' })
+  useEffect(() => {
+    if (open) setPage('main')
+  }, [open])
+
+  const done = () => onClose()
+
+  const shown = categories.filter((c) => c.kind === kind)
+
+  return (
+    <>
+      <Sheet
+        open={open}
+        onClose={done}
+        title={page === 'main' ? 'Settings' : page === 'sheet' ? 'Google Sheet' : 'Categories'}
+        leading={
+          page !== 'main' && (
+            <button type="button" className="glass-btn" onClick={() => setPage('main')} aria-label="Back to Settings">
+              <ChevronLeft size={22} aria-hidden="true" />
+            </button>
+          )
+        }
+        trailing={
+          <button type="button" className="glass-btn is-prominent" onClick={done} aria-label="Done">
+            <Check size={20} aria-hidden="true" />
+          </button>
+        }
+      >
+        {page === 'main' ? (
+          <div className="form push" data-dir="back" key="main">
+            <h3 className="section-title">Currency</h3>
+            <div className="field-group">
+              <div className="field">
+                <span className="field-label" id="show-in">
+                  Show total in
+                </span>
+                <div className="segmented" role="radiogroup" aria-labelledby="show-in">
+                  {(['IDR', 'USD'] as Currency[]).map((c) => (
+                    <button key={c} type="button" role="radio" aria-checked={settings.displayCurrency === c} onClick={() => actions.updateSettings({ displayCurrency: c })}>
+                      {c === 'IDR' ? 'Rupiah' : 'US dollar'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="field">
+                <span className="field-label">1 US dollar</span>
+                <span className="field-value">Rp{formatNumber(settings.usdRate, 'IDR')}</span>
+              </div>
+            </div>
+            <p className="footnote">Saku updates the dollar rate by itself from the market rate each day.</p>
+
+            <ul className="list">
+              <li>
+                <button type="button" className="row row-compact" onClick={() => setPage('categories')}>
+                  <span className="cat-glyph" style={{ width: 32, height: 32, background: '#7A4BC4' }} aria-hidden="true">
+                    <Shapes size={16} />
+                  </span>
+                  <span className="row-main">
+                    <span className="row-name">Categories</span>
+                  </span>
+                  <span className="row-count">{categories.length}</span>
+                  <ChevronRight className="row-chevron" size={18} aria-hidden="true" />
+                </button>
+              </li>
+              <li>
+                <button type="button" className="row row-compact" onClick={() => setPage('sheet')}>
+                  <span className="cat-glyph" style={{ width: 32, height: 32, background: '#2E9E4F' }} aria-hidden="true">
+                    <SheetIcon size={16} />
+                  </span>
+                  <span className="row-main">
+                    <span className="row-name">Google Sheet</span>
+                  </span>
+                  <span className="row-count">{sync.state === 'off' ? 'Off' : sync.state === 'error' ? 'Error' : 'On'}</span>
+                  <ChevronRight className="row-chevron" size={18} aria-hidden="true" />
+                </button>
+              </li>
+            </ul>
+          </div>
+        ) : page === 'sheet' ? (
+          <SheetSyncPage />
+        ) : (
+          <div className="form push" data-dir="forward" key="categories">
+            <div className="segmented segmented-wide" role="radiogroup" aria-label="Category type">
+              {(['expense', 'income'] as CategoryKind[]).map((k) => (
+                <button key={k} type="button" role="radio" aria-checked={kind === k} onClick={() => setKind(k)}>
+                  {k === 'expense' ? 'Expense' : 'Income'}
+                </button>
+              ))}
+            </div>
+            <ul className="list" key={kind}>
+              {shown.map((c) => (
+                <li key={c.id}>
+                  <button type="button" className="row row-compact" onClick={() => setEditor({ open: true, category: c, kind })}>
+                    <CategoryGlyph category={c} size={32} />
+                    <span className="row-main">
+                      <span className="row-name">{c.name}</span>
+                    </span>
+                    <ChevronRight className="row-chevron" size={18} aria-hidden="true" />
+                  </button>
+                </li>
+              ))}
+              <li>
+                <button type="button" className="row row-compact row-add" onClick={() => setEditor({ open: true, category: null, kind })}>
+                  <span className="row-add-icon" aria-hidden="true">
+                    <Plus size={18} />
+                  </span>
+                  <span className="row-main">
+                    <span className="row-name">Add category</span>
+                  </span>
+                </button>
+              </li>
+            </ul>
+          </div>
+        )}
+      </Sheet>
+      <CategorySheet open={editor.open} category={editor.category} kind={editor.kind} onClose={() => setEditor((e) => ({ ...e, open: false }))} />
+    </>
+  )
+}
