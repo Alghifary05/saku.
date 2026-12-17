@@ -1,30 +1,30 @@
-# Opsi B: Cek email pakai Claude
+# Option B: Email check with Claude
 
-Pakai cara ini kalau kamu punya akun Claude dan mau Claude yang membaca email pembelian kamu,
-bukan aturan sederhana di Apps Script. Claude lebih pintar membaca email yang formatnya aneh,
-bisa langsung memilih kategori, dan melewati email promo atau OTP.
+Use this if you have a Claude account and want Claude to read your purchase emails instead of the
+simple rules in the Apps Script. Claude is better at reading emails with unusual layouts, can pick
+a category right away, and skips promotions and OTPs.
 
-Yang kamu butuhkan:
-- Akun Claude yang bisa membuat scheduled task (tugas terjadwal).
-- Konektor **Gmail** dan **Google Sheets** tersambung ke akun Claude kamu
+What you need:
+- A Claude account that can create scheduled tasks.
+- The **Gmail** and **Google Sheets** connectors connected to your Claude account
   (Claude > Settings > Connectors).
-- Sheet Saku kamu sudah jadi (langkah 1–4 di README).
+- Your Saku Sheet already set up (steps 1 to 4 in the README).
 
-> Pakai salah satu saja: Opsi A (`turnOnEmailImport()` di Apps Script) **atau** Opsi B ini.
-> Kalau dua-duanya jalan, tidak akan ada transaksi dobel (keduanya cek Gmail ID dan label
-> `Saku/Imported`), tapi tidak ada gunanya juga.
+> Use only one: Option A (`turnOnEmailImport()` in Apps Script) **or** this Option B.
+> If both run, you won't get duplicate transactions (both check the Gmail ID and the
+> `Saku/Imported` label), but there's no point running both.
 
-## Langkah
+## Steps
 
-1. Buka Sheet Saku kamu dan salin ID-nya dari alamat browser. ID adalah bagian di antara
-   `/d/` dan `/edit`, contoh: `https://docs.google.com/spreadsheets/d/`**`1AbC...xyz`**`/edit`.
-2. Di Claude, buat scheduled task baru, misalnya dengan menulis:
-   *"Buat scheduled task bernama Saku email check, jalan setiap hari jam 06:00, pakai konektor
-   Gmail dan Google Sheets, dengan prompt berikut:"* lalu tempel prompt di bawah.
-3. Ganti `PASTE_SHEET_ID_HERE` dengan ID Sheet kamu, dan `Asia/Jakarta` dengan zona waktu kamu
-   kalau berbeda.
-4. Jalankan sekali untuk mencoba. Baris baru akan muncul di tab **Inbox**, lalu masuk ke Saku
-   sebagai transaksi "To review" waktu aplikasi dibuka.
+1. Open your Saku Sheet and copy its ID from the browser's address bar. The ID is the part between
+   `/d/` and `/edit`, for example: `https://docs.google.com/spreadsheets/d/`**`1AbC...xyz`**`/edit`.
+2. In Claude, create a new scheduled task, for example by writing:
+   *"Create a scheduled task called Saku email check that runs every day at 6:00 AM, using the
+   Gmail and Google Sheets connectors, with this prompt:"* and paste the prompt below.
+3. Replace `PASTE_SHEET_ID_HERE` with your Sheet ID, and `Asia/Jakarta` with your time zone if it's
+   different.
+4. Run it once to try it. New rows appear in the **Inbox** tab, then show up in Saku as
+   "To review" transactions the next time you open the app.
 
 ## Prompt
 
