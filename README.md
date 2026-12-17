@@ -8,6 +8,7 @@ with your total balance, transactions, reports, budgets and savings goals.
 Saku is a web app (PWA). No App Store or Play Store needed: open the link above, add it to your
 home screen, and Saku opens full screen like a regular app.
 
+- **[📱 Easy step-by-step for iPhone and Android](docs/phone-setup.md)**
 - [Install on your phone or computer](#1-install-saku)
 - [Save your data to your own Google Sheet](#2-connect-your-google-sheet-optional)
 - [Add transactions from your email automatically](#3-automatic-transactions-from-email-optional)
@@ -44,7 +45,8 @@ your copy.
 
 ### Step 2: Turn on the script
 
-Do this on a computer (Apps Script doesn't work well on a phone).
+Easiest on a computer. On a phone, follow the [phone guide](docs/phone-setup.md) (it uses the
+browser's desktop mode).
 
 1. In your copy open **Extensions > Apps Script**. The code is already there.
 2. At the top, pick the `setup` function and click **Run**.
