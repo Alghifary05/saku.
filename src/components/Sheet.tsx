@@ -108,6 +108,10 @@ export function Sheet({ open, onClose, title, leading, trailing, children }: Pro
         body.style.translate = ''
         swiped.current = false
         d.close()
+        // Closing hands focus back to the row that opened the sheet, and Safari then draws a glowing focus ring
+        // around it. After a tap that ring is only noise, so let go of focus on page rows.
+        const back = document.activeElement as HTMLElement | null
+        if (back?.closest('.page')) back.blur()
       }, CLOSE_MS)
     }
   }, [open])

@@ -14,6 +14,18 @@ export interface Account {
   color: string
   icon: AccountIcon
   includeInTotal: boolean
+  /** Place in its group on the Accounts page, set by long-press dragging. Lower comes first. */
+  order?: number
+  /** The starred main account: picked first when adding a transaction by hand. Only one has it. */
+  main?: boolean
+}
+
+/** Accounts in the order the person arranged them, falling back to when they were added. */
+export function byOrder(accounts: Account[]): Account[] {
+  return accounts
+    .map((a, i) => ({ a, k: a.order ?? i }))
+    .sort((x, y) => x.k - y.k)
+    .map((x) => x.a)
 }
 
 export interface Settings {
