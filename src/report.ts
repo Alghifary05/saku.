@@ -7,11 +7,19 @@ import type { Settings } from './types'
 /** Income and spending only: transfers and balance adjustments are neither. */
 export const counts = (t: Transaction) => !t.kind
 
+export interface CategoryPart {
+  id: string
+  category?: Category
+  amount: number
+}
+
 export interface CategorySlice {
   id: string
   category?: Category
   amount: number
   share: number
+  /** What the slice is made of: the main category itself and each subcategory, largest first. */
+  parts: CategoryPart[]
 }
 
 export interface Bar {
@@ -76,6 +84,7 @@ export function buildReport(all: Transaction[], categories: Category[], settings
   }
 
   const byCat = new Map<string, number>()
+  const byPart = new Map<string, Map<string, number>>()
   for (const t of txs) {
     const v = convert(t.amount, t.currency, settings.displayCurrency, settings)
     if (v >= 0) continue
@@ -83,9 +92,19 @@ export function buildReport(all: Transaction[], categories: Category[], settings
     const main = mainCategoryId(categories, t.categoryId)
     const id = main && categories.some((c) => c.id === main) ? main : 'other'
     byCat.set(id, (byCat.get(id) ?? 0) - v)
+    const partId = id !== 'other' && t.categoryId && categories.some((c) => c.id === t.categoryId) ? t.categoryId : id
+    const parts = byPart.get(id) ?? new Map<string, number>()
+    parts.set(partId, (parts.get(partId) ?? 0) - v)
+    byPart.set(id, parts)
   }
   const slices = [...byCat]
-    .map(([id, amount]) => ({ id, category: categories.find((c) => c.id === id), amount, share: spent ? amount / spent : 0 }))
+    .map(([id, amount]) => ({
+      id,
+      category: categories.find((c) => c.id === id),
+      amount,
+      share: spent ? amount / spent : 0,
+      parts: [...(byPart.get(id) ?? [])].map(([pid, a]) => ({ id: pid, category: categories.find((c) => c.id === pid), amount: a })).sort((a, b) => b.amount - a.amount),
+    }))
     .sort((a, b) => b.amount - a.amount)
 
   const barUnit = days > 62 ? 'month' : 'day'

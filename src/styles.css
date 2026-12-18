@@ -3692,3 +3692,73 @@ fieldset.field-group {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* ---------- Report: a tapped category splits into its subcategories ---------- */
+.donut-split {
+  animation: fade-in 0.25s ease;
+}
+
+.cat-parts {
+  list-style: none;
+  margin: 0 0 6px;
+  padding: 0 8px 0 54px;
+  animation: fade-in 0.25s ease;
+}
+
+.cat-part {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 8px 8px 0;
+  font-size: 15px;
+}
+
+.cat-part .cat-row-amount {
+  font-size: 15px;
+}
+
+/* ---------- Accounts: long-press to reorder, star for the main account ---------- */
+.sortable li {
+  position: relative;
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.sortable.is-sorting {
+  overflow: visible;
+}
+
+.sortable.is-sorting li {
+  transition: translate 0.22s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.sortable li.is-lifted {
+  z-index: 2;
+  border-radius: 22px;
+  background: var(--surface);
+  scale: 1.03;
+  box-shadow: 0 12px 30px rgba(3, 30, 33, 0.28);
+  transition: scale 0.2s cubic-bezier(0.32, 0.72, 0, 1), box-shadow 0.2s;
+}
+
+.sortable li.is-lifted .row::before,
+.sortable li.is-lifted + li .row::before {
+  opacity: 0;
+}
+
+.main-star {
+  flex: none;
+  color: #e7b10a;
+}
+
+.row-name .main-star {
+  margin-left: 6px;
+  vertical-align: -1px;
+}
+
+.field-label-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}

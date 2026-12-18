@@ -3,7 +3,7 @@ import { DEFAULT_CATEGORIES, type Category } from './categories'
 import { convert } from './format'
 import type { Transaction } from './transactions'
 import type { Budget, SavingsGoal } from './plans'
-import type { Account, Settings } from './types'
+import { type Account, type Settings, byOrder } from './types'
 import { applyRules, learn, learnTitle, ruleKey, teaches, type Rule } from './rules'
 
 export interface State {
@@ -219,6 +219,26 @@ export const actions = {
       ...state,
       transactions,
       accounts: old ? state.accounts.map((a) => (a.id === account.id ? account : a)) : [...state.accounts, account],
+    })
+  },
+  /** Puts one group's accounts in the given order (ids of that group, first to last). */
+  reorderAccounts(ids: string[]) {
+    const sorted = byOrder(state.accounts)
+    const pos = new Map(sorted.map((a, i) => [a.id, i]))
+    // The group keeps the same slots in the overall list, filled in the new order.
+    const slots = ids.map((id) => pos.get(id)!).sort((a, b) => a - b)
+    const next = [...sorted]
+    ids.forEach((id, i) => (next[slots[i]] = sorted[pos.get(id)!]))
+    set({ ...state, accounts: next.map((a, i) => (a.order === i ? a : { ...a, order: i })) })
+  },
+  /** Stars one account as the main one (or none). */
+  setMainAccount(id: string | null) {
+    set({
+      ...state,
+      accounts: state.accounts.map((a) => {
+        const main = a.id === id
+        return !!a.main === main ? a : { ...a, main: main || undefined }
+      }),
     })
   },
   /** Records a transaction and moves the account's balance by the same amount. Transfers move both accounts. */
