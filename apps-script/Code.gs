@@ -32,8 +32,8 @@ var HEADERS = {
   Categories: ['ID', 'Name', 'Updated', 'Deleted', 'Data'],
   Budgets: ['ID', 'Name', 'Updated', 'Deleted', 'Data'],
   Goals: ['ID', 'Name', 'Updated', 'Deleted', 'Data'],
-  /** What Saku learned from your edits: after 3 times the same category (6 for a note) for a title, it fills it in. */
-  Rules: ['ID', 'Title', 'Category', 'Note', 'Learning', 'Updated', 'Deleted', 'Data'],
+  /** What Saku learned from your edits: after 3 times the same category or new title (6 for a note), it fills it in. */
+  Rules: ['ID', 'Title', 'Category', 'Note', 'Learning', 'Updated', 'Deleted', 'Data', 'Rename to'],
   Settings: ['Key', 'Value', 'Updated'],
 };
 
@@ -238,7 +238,15 @@ function doPost(e) {
 /** A tab Saku needs, made with its headers if it's missing (e.g. Rules, added after your Sheet was set up). */
 function ensureSheet(ss, name) {
   var sheet = ss.getSheetByName(name);
-  if (sheet) return sheet;
+  if (sheet) {
+    // Columns added in a later version go on the end, so older Sheets keep working.
+    var have = sheet.getRange(1, 1, 1, Math.max(sheet.getLastColumn(), 1)).getValues()[0].map(String);
+    var missing = HEADERS[name].filter(function (h) { return have.indexOf(h) < 0; });
+    if (missing.length && sheet.getLastColumn() > 0) {
+      sheet.getRange(1, sheet.getLastColumn() + 1, 1, missing.length).setValues([missing]).setFontWeight('bold');
+    }
+    return sheet;
+  }
   sheet = ss.insertSheet(name);
   sheet.getRange(1, 1, 1, HEADERS[name].length).setValues([HEADERS[name]]).setFontWeight('bold');
   sheet.setFrozenRows(1);

@@ -126,7 +126,9 @@ access. Done: your Sheet checks Gmail every 6 hours.
 
 **Saku learns from your edits.** When you give the same title the same category 3 times in a row
 (edit, ✓ or add it yourself), new entries with that title get that category by themselves,
-imported purchases included. The same note 6 times in a row is filled in too. Choose something
+imported purchases included. The same note 6 times in a row is filled in too, and renaming an
+imported purchase the same way 3 times in a row (for example "XXI IM" to "XXI") renames later
+ones from that shop. Choose something
 else that many times and it switches. Only the exact same title counts (capital letters and
 extra spaces don't matter). See and forget what it learned in **Settings > Learned**; it's kept
 in the Sheet's **Rules** tab. Sheets set up before this need the new `Code.gs` pasted in (see

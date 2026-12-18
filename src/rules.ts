@@ -4,6 +4,7 @@ import type { Transaction } from './transactions'
 /** How many times in a row the same choice must be made before Saku uses it by itself. */
 export const CATEGORY_REPEATS = 3
 export const NOTE_REPEATS = 6
+export const TITLE_REPEATS = 3
 
 /** One thing Saku is learning for a title: what it uses now, and the choice it is counting toward. */
 export interface Learning {
@@ -25,6 +26,8 @@ export interface Rule {
   /** Category id. */
   category: Learning
   note: Learning
+  /** Imported purchases only: the title you rename this email merchant name to, e.g. "XXI IM" → "XXI". */
+  rename?: Learning
   updated: number
 }
 
@@ -65,6 +68,31 @@ export function learn(rules: Rule[], title: string, choice: { category?: string;
   return old ? rules.map((r) => (r.id === id ? rule : r)) : [...rules, rule]
 }
 
+/**
+ * Records the title you gave an imported purchase whose email called it `merchant`.
+ * Keeping the email's name counts too, so renaming has to happen 3 times in a row to stick.
+ */
+export function learnTitle(rules: Rule[], merchant: string, title: string, now = Date.now()): Rule[] {
+  const id = ruleKey(merchant)
+  const chosen = title.trim().replace(/\s+/g, ' ')
+  if (!id || !chosen) return rules
+  const old = rules.find((r) => r.id === id)
+  const rule: Rule = {
+    id,
+    title: old?.title ?? merchant.trim().replace(/\s+/g, ' '),
+    category: old?.category ?? blank(),
+    note: old?.note ?? blank(),
+    rename: count(old?.rename ?? blank(), chosen, TITLE_REPEATS, (a, b) => ruleKey(a) === ruleKey(b)),
+    updated: now,
+  }
+  return old ? rules.map((r) => (r.id === id ? rule : r)) : [...rules, rule]
+}
+
+/** The title Saku learned for an email merchant name, if any. */
+export function renamed(rules: Rule[], merchant: string): string | undefined {
+  return rules.find((r) => r.id === ruleKey(merchant))?.rename?.value
+}
+
 /** The learned category and note for a title, if any. The category must still exist and fit money in or out. */
 export function suggest(rules: Rule[], categories: Category[], title: string, income: boolean): { categoryId?: string; note?: string } {
   const rule = rules.find((r) => r.id === ruleKey(title))
@@ -76,9 +104,11 @@ export function suggest(rules: Rule[], categories: Category[], title: string, in
 /** Fills in what Saku learned on an entry. Learned choices win over the email check's guesses. */
 export function applyRules(tx: Transaction, rules: Rule[], categories: Category[]): Transaction {
   if (tx.kind) return tx
-  const s = suggest(rules, categories, tx.title, tx.amount > 0)
-  if (!s.categoryId && !s.note) return tx
-  return { ...tx, categoryId: s.categoryId ?? tx.categoryId, note: s.note ?? tx.note }
+  // An import is renamed first (from the email's merchant name), then gets the category and note learned for its new title.
+  const title = (tx.imported && renamed(rules, tx.imported.merchant ?? tx.title)) || tx.title
+  const s = suggest(rules, categories, title, tx.amount > 0)
+  if (title === tx.title && !s.categoryId && !s.note) return tx
+  return { ...tx, title, categoryId: s.categoryId ?? tx.categoryId, note: s.note ?? tx.note }
 }
 
 /** Only real spending and income teach Saku. Transfers and balance adjustments don't. */

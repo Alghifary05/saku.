@@ -23,7 +23,8 @@ export interface Transaction {
   at: number
   sample?: boolean
   /** Added from a purchase email by the scheduled check. Edit and ✓ show until it is reviewed. */
-  imported?: { gmailId: string; sender?: string; reviewed?: boolean }
+  /** `merchant` is the name the email gave, kept so Saku can learn what you rename it to. */
+  imported?: { gmailId: string; sender?: string; reviewed?: boolean; merchant?: string }
   /** Trips this entry was taken out of. Entries dated inside a trip count toward it unless listed here. */
   notTrips?: string[]
 }
