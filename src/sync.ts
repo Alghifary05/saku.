@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { SYNCED_SETTINGS, syncStore, TABLES, type Dirty, type State, type Table } from './store'
 import type { Transaction } from './transactions'
-import { applyRules, CATEGORY_REPEATS, NOTE_REPEATS, progress, type Rule } from './rules'
+import { applyRules, CATEGORY_REPEATS, NOTE_REPEATS, progress, ruleKey, TITLE_REPEATS, type Rule } from './rules'
 import type { Currency, Settings } from './types'
 
 /** Saku keeps its data in the "Saku" Google Sheet through a small Apps Script web app. No API keys. */
@@ -147,11 +147,17 @@ function view(table: Table, r: Record<string, unknown>, s: State): Record<string
   if (table === 'rules') {
     const rule = r as unknown as Rule
     const catName = (id: string) => s.categories.find((c) => c.id === id)?.name ?? ''
-    const learning = [progress(rule.category, CATEGORY_REPEATS, catName), progress(rule.note, NOTE_REPEATS, (n) => `“${n}”`)].filter(Boolean)
+    const learning = [
+      rule.rename && progress(rule.rename, TITLE_REPEATS, (t) => `title “${t}”`),
+      progress(rule.category, CATEGORY_REPEATS, catName),
+      progress(rule.note, NOTE_REPEATS, (n) => `“${n}”`),
+    ].filter(Boolean)
+    const renameTo = rule.rename?.value && ruleKey(rule.rename.value) !== rule.id ? rule.rename.value : ''
     return {
       Title: rule.title,
       Category: rule.category.value ? catName(rule.category.value) : '',
       Note: rule.note.value ?? '',
+      'Rename to': renameTo,
       Learning: learning.join(', '),
     }
   }
@@ -214,7 +220,7 @@ function fromInbox(row: InboxRow, s: State): Transaction | null {
     accountId: account?.id,
     categoryId: category?.id,
     at: parseDate(row.Date),
-    imported: { gmailId, sender: String(row.Sender || '') },
+    imported: { gmailId, sender: String(row.Sender || ''), merchant: String(row.Merchant || 'Purchase') },
   }
 }
 

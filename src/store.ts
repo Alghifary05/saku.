@@ -4,7 +4,7 @@ import { convert } from './format'
 import type { Transaction } from './transactions'
 import type { Budget, SavingsGoal } from './plans'
 import type { Account, Settings } from './types'
-import { applyRules, learn, ruleKey, teaches, type Rule } from './rules'
+import { applyRules, learn, learnTitle, ruleKey, teaches, type Rule } from './rules'
 
 export interface State {
   accounts: Account[]
@@ -236,13 +236,17 @@ export const actions = {
   updateTransaction(tx: Transaction) {
     const old = state.transactions.find((t) => t.id === tx.id)
     if (!old) return
+    // An import remembers the merchant name its email gave, so a rename can be learned from it.
+    if (tx.imported && !tx.imported.merchant) tx = { ...tx, imported: { ...tx.imported, merchant: old.imported?.merchant ?? old.title } }
     const accounts = applyToAccounts(applyToAccounts(state.accounts, old, -1), tx, 1)
     const next = { ...state, transactions: state.transactions.map((t) => (t.id === tx.id ? tx : t)), accounts }
     // An import still waiting for ✓ is learned from when it's confirmed, so it counts once.
     // Otherwise only what changed counts: a new title counts as a fresh choice of both.
     const waiting = tx.imported && !tx.imported.reviewed
     const retitled = ruleKey(old.title) !== ruleKey(tx.title)
-    set(waiting ? next : teach(next, tx, retitled || old.categoryId !== tx.categoryId, retitled || ruleKey(old.note) !== ruleKey(tx.note)))
+    let taught = waiting ? next : teach(next, tx, retitled || old.categoryId !== tx.categoryId, retitled || ruleKey(old.note) !== ruleKey(tx.note))
+    if (!waiting && retitled && tx.imported) taught = teachTitle(taught, tx)
+    set(taught)
     editListeners.forEach((l) => l(old, tx))
   },
   /** The ✓ on an imported entry: hides its Edit and ✓ buttons. Balances already moved on import. */
@@ -250,8 +254,8 @@ export const actions = {
     const tx = state.transactions.find((t) => t.id === id && t.imported)
     if (!tx) return
     const next = { ...state, transactions: state.transactions.map((t) => (t === tx ? { ...t, imported: { ...t.imported!, reviewed: true } } : t)) }
-    // ✓ means "this is right": it counts as choosing this category and note for the title.
-    set(teach(next, tx, true, true))
+    // ✓ means "this is right": it counts as choosing this title, category and note.
+    set(teachTitle(teach(next, tx, true, true), tx))
   },
   /** Settings > Learned: forget what Saku learned for one title. */
   forgetRule(id: string) {
@@ -307,13 +311,29 @@ function teach(s: State, tx: Transaction, category: boolean, note: boolean): Sta
   const key = ruleKey(tx.title)
   const before = s.rules.find((r) => r.id === key)
   const after = rules.find((r) => r.id === key)!
-  let transactions = s.transactions
-  if (before?.category.value !== after.category.value || before?.note.value !== after.note.value) {
-    transactions = transactions.map((t) =>
-      t.id !== tx.id && t.imported && !t.imported.reviewed && ruleKey(t.title) === key ? applyRules(t, [after], s.categories) : t,
-    )
-  }
-  return { ...s, rules, transactions }
+  const changed = before?.category.value !== after.category.value || before?.note.value !== after.note.value
+  return { ...s, rules, transactions: changed ? reapply(s.transactions, tx.id, rules, s.categories, key) : s.transactions }
+}
+
+/** Counts the title you gave an import toward renaming its email merchant name (3 times in a row). */
+function teachTitle(s: State, tx: Transaction): State {
+  if (!teaches(tx) || !tx.imported) return s
+  const merchant = tx.imported.merchant ?? tx.title
+  const rules = learnTitle(s.rules, merchant, tx.title)
+  if (rules === s.rules) return s
+  const key = ruleKey(merchant)
+  const before = s.rules.find((r) => r.id === key)?.rename?.value
+  const after = rules.find((r) => r.id === key)?.rename?.value
+  return { ...s, rules, transactions: before !== after ? reapply(s.transactions, tx.id, rules, s.categories, key) : s.transactions }
+}
+
+/** Gives imports still waiting for ✓ (other than `skip`) what Saku just learned for `key`, by title or email merchant name. */
+function reapply(transactions: Transaction[], skip: string, rules: Rule[], categories: Category[], key: string): Transaction[] {
+  return transactions.map((t) =>
+    t.id !== skip && t.imported && !t.imported.reviewed && (ruleKey(t.title) === key || ruleKey(t.imported.merchant ?? t.title) === key)
+      ? applyRules(t, rules, categories)
+      : t,
+  )
 }
 
 export function newId(): string {
