@@ -1,4 +1,4 @@
-import { Check, X } from 'lucide-react'
+import { Check, Star, X } from 'lucide-react'
 import { useState, useLayoutEffect } from 'react'
 import { SYMBOL, amountField, formatTyping, parseAmount } from '../format'
 import { CurrencySelect } from './CurrencySelect'
@@ -62,6 +62,8 @@ export function AccountSheet({ open, account, onClose }: Props) {
   const save = () => {
     if (!canSave) return
     actions.saveAccount({ ...draft, name: draft.name.trim(), balance: parseAmount(amount, draft.currency) })
+    // Only one account can be the main one.
+    if (draft.main) actions.setMainAccount(draft.id)
     onClose()
   }
 
@@ -174,6 +176,17 @@ export function AccountSheet({ open, account, onClose }: Props) {
             ))}
           </div>
         </fieldset>
+
+        <div className="field-group">
+          <label className="field toggle-field">
+            <span className="field-label field-label-icon">
+              <Star size={18} className="main-star" fill={draft.main ? 'currentColor' : 'none'} aria-hidden="true" />
+              Main account
+            </span>
+            <input type="checkbox" role="switch" className="switch" checked={!!draft.main} onChange={(e) => set('main', e.target.checked || undefined)} />
+          </label>
+        </div>
+        <p className="footnote">New transactions you add yourself start on the main account. Imported purchases still pick their own.</p>
 
         <div className="field-group">
           <label className="field toggle-field">

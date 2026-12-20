@@ -4,7 +4,7 @@ import { mainCategories, mainCategoryId, subcategories, type Category, type Cate
 import { CURRENCIES, CURRENCY_INFO, SYMBOL, convert, formatCanonical, formatMoney, hiddenMoney } from '../format'
 import { actions, newId, useStore } from '../store'
 import type { Transaction } from '../transactions'
-import type { Account, Currency } from '../types'
+import { byOrder, type Account, type Currency } from '../types'
 import { AccountGlyph } from './AccountGlyph'
 import { AccountGroups } from './AccountPickerSheet'
 import { CategoryGlyph } from './CategoryGlyph'
@@ -108,7 +108,9 @@ export function TransactionSheet({ open, onClose, editing = null }: { open: bool
     setWhen(null)
     setCurPick(null)
     setOffTrips([])
-    setAccountId((id) => (accounts.some((a) => a.id === id) ? id : (accounts[0]?.id ?? '')))
+    // A new entry starts on the starred main account, if there is one.
+    const main = accounts.find((a) => a.main)
+    setAccountId((id) => main?.id ?? (accounts.some((a) => a.id === id) ? id : (byOrder(accounts)[0]?.id ?? '')))
     if (editing) {
       const t = editing
       const m: Mode = t.kind === 'transfer' ? 'transfer' : t.amount > 0 ? 'income' : 'expense'
@@ -310,7 +312,7 @@ export function TransactionSheet({ open, onClose, editing = null }: { open: bool
                   {[c, ...subs].map((sc) => (
                     <button key={sc.id} type="button" className="sub-tile" aria-pressed={selected ? selected === sc.id : undefined} onClick={() => onPick(sc)}>
                       <CategoryGlyph category={sc} size={26} />
-                      <span>{sc.id === c.id ? `${c.name}, general` : sc.name}</span>
+                      <span>{sc.name}</span>
                     </button>
                   ))}
                 </div>

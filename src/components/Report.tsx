@@ -45,6 +45,15 @@ function sliceName(s: CategorySlice) {
   return s.category?.name ?? 'Other'
 }
 
+/** Colour of one part of a split slice. Subcategories often share their main category's colour, so those get lighter shades of it in turn. */
+function partColor(s: CategorySlice, i: number) {
+  const base = s.category?.color ?? 'var(--label-3)'
+  const own = s.parts[i].category?.color
+  if (own && own !== base) return own
+  const same = s.parts.slice(0, i).filter((p) => !p.category?.color || p.category.color === base).length
+  return same ? `color-mix(in srgb, ${base} ${Math.max(35, 100 - same * 22)}%, white)` : base
+}
+
 const pct = (share: number) => (share > 0 && share < 0.01 ? '<1%' : `${Math.round(share * 100)}%`)
 
 /* ---------- Donut ---------- */
@@ -74,6 +83,32 @@ function Donut({ slices, spent, selected, onSelect, money, short }: { slices: Ca
           const mid = ((from + at) / 2) * 2 * Math.PI - Math.PI / 2
           const isSel = s.id === selected
           const single = slices.length === 1
+          // A tapped category with subcategories splits into one segment per subcategory, inside its own slice.
+          if (isSel && s.parts.length > 1) {
+            const lo = from + gap / 2
+            const span = Math.max(0.001, at - gap / 2 - lo)
+            const subGap = Math.min(GAP / 2, span / (s.parts.length * 4))
+            let p = lo
+            return (
+              <g key={s.id} className="donut-split">
+                {s.parts.map((part, pi) => {
+                  const p0 = p
+                  p += span * (part.amount / s.amount)
+                  return (
+                    <path
+                      key={part.id}
+                      className="donut-slice donut-part"
+                      d={arc(p0 + subGap / 2, Math.max(p0 + subGap / 2 + 0.001, p - subGap / 2), r)}
+                      stroke={partColor(s, pi)}
+                      strokeWidth={STROKE + 6}
+                      style={{ '--dx': `${Math.cos(mid) * 6}px`, '--dy': `${Math.sin(mid) * 6}px` } as CSSProperties}
+                      onClick={() => onSelect(null)}
+                    />
+                  )
+                })}
+              </g>
+            )
+          }
           return (
             <path
               key={s.id}
@@ -227,7 +262,7 @@ export function Report() {
               <ul className="cat-list">
                 {r.slices.map((s) => (
                   <li key={s.id}>
-                    <button type="button" className="cat-row" aria-pressed={sel === s.id} onClick={() => selectedSlice.set(sel === s.id ? null : s.id)}>
+                    <button type="button" className="cat-row" aria-pressed={sel === s.id} aria-expanded={s.parts.length > 1 ? sel === s.id : undefined} onClick={() => selectedSlice.set(sel === s.id ? null : s.id)}>
                       <CategoryGlyph category={s.category} size={34} />
                       <span className="cat-row-name">{sliceName(s)}</span>
                       <span className="cat-row-amounts">
@@ -235,6 +270,20 @@ export function Report() {
                         <span className="cat-row-pct">{pct(s.share)}</span>
                       </span>
                     </button>
+                    {sel === s.id && s.parts.length > 1 && (
+                      <ul className="cat-parts" aria-label={`${sliceName(s)} by subcategory`}>
+                        {s.parts.map((part, pi) => (
+                          <li key={part.id} className="cat-part">
+                            <CategoryGlyph category={part.category ?? s.category ? { ...(part.category ?? s.category)!, color: partColor(s, pi) } : undefined} size={26} />
+                            <span className="cat-row-name">{part.category?.name ?? sliceName(s)}</span>
+                            <span className="cat-row-amounts">
+                              <span className="cat-row-amount">{full(part.amount)}</span>
+                              <span className="cat-row-pct">{pct(part.amount / s.amount)}</span>
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                   </li>
                 ))}
               </ul>

@@ -1,7 +1,7 @@
 import { Check, X } from 'lucide-react'
 import { convert, formatMoney, hiddenMoney } from '../format'
 import { useStore } from '../store'
-import { GROUP_LABEL, TYPE_ORDER, type Account } from '../types'
+import { GROUP_LABEL, TYPE_ORDER, byOrder, type Account } from '../types'
 import { AccountGlyph } from './AccountGlyph'
 import { Sheet } from './Sheet'
 
@@ -36,7 +36,7 @@ export function AccountPickerSheet({ open, title, selectedId, excludeId, onPick,
 export function AccountGroups({ selectedId, excludeId, onPick }: Pick<Props, 'selectedId' | 'excludeId' | 'onPick'>) {
   const { accounts, settings } = useStore()
   const hidden = settings.hideAmounts
-  const list = accounts.filter((a) => a.id !== excludeId)
+  const list = byOrder(accounts).filter((a) => a.id !== excludeId)
   const groups = TYPE_ORDER.map((type) => ({ type, items: list.filter((a) => a.type === type) })).filter((g) => g.items.length)
 
   return (
