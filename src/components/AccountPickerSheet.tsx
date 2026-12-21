@@ -1,7 +1,7 @@
 import { Check, X } from 'lucide-react'
 import { convert, formatMoney, hiddenMoney } from '../format'
 import { useStore } from '../store'
-import { GROUP_LABEL, TYPE_ORDER, byOrder, type Account } from '../types'
+import { GROUP_LABEL, TYPE_ORDER, byOrder, isDebt as debtType, type Account } from '../types'
 import { AccountGlyph } from './AccountGlyph'
 import { Sheet } from './Sheet'
 
@@ -42,7 +42,7 @@ export function AccountGroups({ selectedId, excludeId, onPick }: Pick<Props, 'se
   return (
       <div className="picker">
         {groups.map(({ type, items }) => {
-          const isDebt = type === 'credit'
+          const isDebt = debtType(type)
           const subtotal = items.reduce((s, a) => s + convert(a.balance, a.currency, settings.displayCurrency, settings), 0)
           return (
             <div className="group" key={type}>

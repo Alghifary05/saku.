@@ -22,7 +22,17 @@ function Bar({ s, showPace = true }: { s: BudgetStatus; showPace?: boolean }) {
 
 const PERIOD_WORD: Record<Budget['period'], string> = { payday: 'payday period', month: 'month', week: 'week', day: 'day', trip: 'trip' }
 
-export function BudgetPage({ live = true, addNonce = 0 }: { live?: boolean; /** Goes up each time the bottom + is pressed on this tab. */ addNonce?: number }) {
+export function BudgetPage({
+  live = true,
+  addNonce = 0,
+  embedded = false,
+}: {
+  live?: boolean
+  /** Goes up each time the bottom + is pressed on this tab. */
+  addNonce?: number
+  /** Shown as a section of the Plan tab, under its own heading. */
+  embedded?: boolean
+}) {
   const { budgets, transactions, categories, settings } = useStore()
   const [sheet, setSheet] = useState<{ open: boolean; budget: Budget | null; preset?: BudgetPreset }>({ open: false, budget: null })
   const open = (budget: Budget | null, preset?: BudgetPreset) => live && setSheet({ open: true, budget, preset })
@@ -67,10 +77,16 @@ export function BudgetPage({ live = true, addNonce = 0 }: { live?: boolean; /** 
 
   return (
     <section aria-labelledby="budget-title" className="budget">
-      <div className="page-head">
-        <h1 id="budget-title" className="page-title">
-          Budget
-        </h1>
+      <div className={embedded ? 'page-head plan-section-head' : 'page-head'}>
+        {embedded ? (
+          <h2 id="budget-title" className="plan-section-title">
+            Budget
+          </h2>
+        ) : (
+          <h1 id="budget-title" className="page-title">
+            Budget
+          </h1>
+        )}
         {budgets.length > 0 && (
           <button type="button" className="icon-btn" onClick={() => open(null)} aria-label="Add budget">
             <Plus size={22} strokeWidth={2.25} aria-hidden="true" />

@@ -1,4 +1,4 @@
-import { ChevronRight, Plus, Star } from 'lucide-react'
+import { ChevronRight, Plus, ReceiptText, Star } from 'lucide-react'
 import { flushSync } from 'react-dom'
 import { AccountGlyph } from '../components/AccountGlyph'
 import { RatesCard } from '../components/RatesCard'
@@ -6,18 +6,20 @@ import { Report } from '../components/Report'
 import { convert, formatMoney, hiddenMoney } from '../format'
 import { actions, useStore } from '../store'
 import { useReorder } from '../useReorder'
-import { GROUP_LABEL, TYPE_LABEL, TYPE_ORDER, byOrder, type Account } from '../types'
+import { debtTotals } from '../debts'
+import { GROUP_LABEL, MONEY_TYPES, TYPE_LABEL, byOrder, isDebt as debtType, onDebtPage, type Account } from '../types'
 
 interface Props {
   onEdit: (a: Account) => void
   onAdd: () => void
+  onOpenDebt: () => void
 }
 
-export function AccountsPage({ onEdit, onAdd }: Props) {
+export function AccountsPage({ onEdit, onAdd, onOpenDebt }: Props) {
   const { accounts, settings } = useStore()
   const hidden = settings.hideAmounts
   const sorted = byOrder(accounts)
-  const groups = TYPE_ORDER.map((type) => ({ type, items: sorted.filter((a) => a.type === type) })).filter((g) => g.items.length)
+  const groups = MONEY_TYPES.map((type) => ({ type, items: sorted.filter((a) => a.type === type) })).filter((g) => g.items.length)
 
   return (
     <section aria-labelledby="accounts-title" className="accounts">
@@ -44,7 +46,7 @@ export function AccountsPage({ onEdit, onAdd }: Props) {
         const subtotal = items
           .filter((a) => a.includeInTotal)
           .reduce((s, a) => s + convert(a.balance, a.currency, settings.displayCurrency, settings), 0)
-        const isDebt = type === 'credit'
+        const isDebt = debtType(type)
         return (
           <div className="group" key={type}>
             <div className="group-head">
@@ -57,6 +59,8 @@ export function AccountsPage({ onEdit, onAdd }: Props) {
           </div>
         )
       })}
+
+      {accounts.some((a) => onDebtPage(a.type)) && <DebtLink onOpen={onOpenDebt} />}
 
       <Report />
       <RatesCard />
@@ -105,5 +109,35 @@ function AccountList({ items, isDebt, onEdit }: { items: Account[]; isDebt: bool
         </li>
       ))}
     </ul>
+  )
+}
+
+/** Debts live on their own tab. This row shows where they stand and opens it. */
+function DebtLink({ onOpen }: { onOpen: () => void }) {
+  const { accounts, settings } = useStore()
+  const hidden = settings.hideAmounts
+  const t = debtTotals(accounts, settings)
+  const money = (v: number) => (hidden ? hiddenMoney(settings.displayCurrency) : formatMoney(v, settings.displayCurrency))
+  return (
+    <div className="group">
+      <div className="group-head">
+        <h2>Debt</h2>
+        <span className="group-total">{money(t.owed - t.owe)}</span>
+      </div>
+      <ul className="list">
+        <li>
+          <button type="button" className="row" onClick={onOpen}>
+            <span className="glyph debt-link-glyph" style={{ width: 44, height: 44 }} aria-hidden="true">
+              <ReceiptText size={21} />
+            </span>
+            <span className="row-main">
+              <span className="row-name">You owe {money(t.owe)}</span>
+              <span className="row-meta">{t.owed > 0 ? `Owed to you ${money(t.owed)}` : `${t.debts} ${t.debts === 1 ? 'debt' : 'debts'}`}</span>
+            </span>
+            <ChevronRight className="row-chevron" size={18} aria-hidden="true" />
+          </button>
+        </li>
+      </ul>
+    </div>
   )
 }

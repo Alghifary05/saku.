@@ -29,7 +29,17 @@ function Ring({ progress, color, children }: { progress: number; color: string; 
 
 type Mode = 'date' | 'fixed' | 'percent'
 
-export function SavingsPage({ live = true, addNonce = 0 }: { live?: boolean; /** Goes up each time the bottom + is pressed on this tab. */ addNonce?: number }) {
+export function SavingsPage({
+  live = true,
+  addNonce = 0,
+  embedded = false,
+}: {
+  live?: boolean
+  /** Goes up each time the bottom + is pressed on this tab. */
+  addNonce?: number
+  /** Shown as a section of the Plan tab, under its own heading. */
+  embedded?: boolean
+}) {
   const { goals, transactions, categories, settings, accounts } = useStore()
   const [sheet, setSheet] = useState<{ open: boolean; goal: SavingsGoal | null; mode: Mode }>({ open: false, goal: null, mode: 'date' })
   const open = (goal: SavingsGoal | null, mode: Mode = 'date') => live && setSheet({ open: true, goal, mode })
@@ -86,10 +96,16 @@ export function SavingsPage({ live = true, addNonce = 0 }: { live?: boolean; /**
 
   return (
     <section aria-labelledby="savings-title" className="savings">
-      <div className="page-head">
-        <h1 id="savings-title" className="page-title">
-          Savings
-        </h1>
+      <div className={embedded ? 'page-head plan-section-head' : 'page-head'}>
+        {embedded ? (
+          <h2 id="savings-title" className="plan-section-title">
+            Savings
+          </h2>
+        ) : (
+          <h1 id="savings-title" className="page-title">
+            Savings
+          </h1>
+        )}
         {goals.length > 0 && (
           <button type="button" className="icon-btn" onClick={() => open(null)} aria-label="Add goal">
             <Plus size={22} strokeWidth={2.25} aria-hidden="true" />

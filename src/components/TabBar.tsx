@@ -1,14 +1,14 @@
-import { ArrowLeftRight, ChartPie, PiggyBank, Plus, WalletCards } from 'lucide-react'
+import { ArrowLeftRight, Plus, ReceiptText, Target, WalletCards } from 'lucide-react'
 import { memo, useEffect, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { Lens } from './Lens'
 
-export type TabId = 'accounts' | 'transactions' | 'budget' | 'savings'
+export type TabId = 'accounts' | 'transactions' | 'plan' | 'debt'
 
 export const TABS: { id: TabId; label: string; Icon: typeof WalletCards }[] = [
   { id: 'accounts', label: 'Accounts', Icon: WalletCards },
   { id: 'transactions', label: 'Transactions', Icon: ArrowLeftRight },
-  { id: 'budget', label: 'Budget', Icon: ChartPie },
-  { id: 'savings', label: 'Savings', Icon: PiggyBank },
+  { id: 'plan', label: 'Plan', Icon: Target },
+  { id: 'debt', label: 'Debt', Icon: ReceiptText },
 ]
 
 const BAR_H = 64

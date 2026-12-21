@@ -65,8 +65,27 @@ function showAmount(raw: string, currency: Currency) {
   return formatCanonical(raw || '0', currency)
 }
 
+/** A new entry started from somewhere else, such as Pay on a debt. Transfers open straight on the entry screen. */
+export interface TxPreset {
+  mode: Mode
+  accountId: string
+  toId?: string
+  amount?: number
+  title?: string
+}
+
 /** With `editing`, opens straight on the entry screen filled in from that transaction, and saving replaces it. */
-export function TransactionSheet({ open, onClose, editing = null }: { open: boolean; onClose: () => void; editing?: Transaction | null }) {
+export function TransactionSheet({
+  open,
+  onClose,
+  editing = null,
+  preset = null,
+}: {
+  open: boolean
+  onClose: () => void
+  editing?: Transaction | null
+  preset?: TxPreset | null
+}) {
   const { accounts, categories, settings, budgets, rules } = useStore()
   const [step, setStep] = useState<'pick' | 'enter'>('pick')
   const [mode, setMode] = useState<Mode>('expense')
@@ -128,6 +147,14 @@ export function TransactionSheet({ open, onClose, editing = null }: { open: bool
       setWhen(t.at)
       setCurPick(t.currency)
       setOffTrips(t.notTrips ?? [])
+    } else if (preset) {
+      setMode(preset.mode)
+      if (preset.mode !== 'transfer') setCatKind(preset.mode)
+      setAccountId(preset.accountId)
+      setToId(preset.toId ?? '')
+      if (preset.amount) setRaw(String(Math.round(preset.amount * 100) / 100))
+      if (preset.title) setTitle(preset.title)
+      if (preset.mode === 'transfer') setStep('enter')
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
