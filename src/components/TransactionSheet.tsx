@@ -109,7 +109,6 @@ export function TransactionSheet({
   /** Trips this entry was taken out of with the chip. */
   const [offTrips, setOffTrips] = useState<string[]>([])
   const [editor, setEditor] = useState<{ open: boolean; category: Category | null; kind?: CategoryKind }>({ open: false, category: null })
-  const dateRef = useRef<HTMLInputElement>(null)
   /** The main category whose subcategories are showing in a picker. '' = all closed. */
   const [openParent, setOpenParent] = useState<string | null>(null)
 
@@ -283,13 +282,32 @@ export function TransactionSheet({
   const kindName = isTransfer ? 'Transfer' : mode === 'income' ? 'Income' : 'Expense'
   const heading = step === 'pick' ? (editing ? 'Edit transaction' : 'New transaction') : editing ? `Edit ${kindName.toLowerCase()}` : kindName
 
-  const openTimePicker = () => {
-    try {
-      dateRef.current?.showPicker()
-    } catch {
-      dateRef.current?.focus()
-    }
-  }
+  // The real date input sits invisibly on top of each Time button, so the tap lands on it
+  // directly. iPhone Safari ignores showPicker()/focus() on a hidden input, which left the
+  // Time card and the keypad calendar key doing nothing.
+  const timeInput = (
+    <input
+      className="time-overlay"
+      type="datetime-local"
+      aria-label="Pick date and time"
+      value={inputDateTime(when ?? Date.now())}
+      max={inputDateTime(Date.now())}
+      onClick={(e) => {
+        try {
+          e.currentTarget.showPicker()
+        } catch {
+          // Browsers without showPicker open their own picker on tap.
+        }
+      }}
+      onChange={(e) => {
+        if (!e.target.value) return
+        const [d, t] = e.target.value.split('T')
+        const [y, m, dd] = d.split('-').map(Number)
+        const [h, min] = (t ?? '00:00').split(':').map(Number)
+        setWhen(Math.min(new Date(y, m - 1, dd, h, min).getTime(), Date.now()))
+      }}
+    />
+  )
 
   const accountTiles = (list: Account[], onPick: (a: Account) => void, selected?: string) => (
     <div className="tile-grid">
@@ -466,7 +484,7 @@ export function TransactionSheet({
                 </span>
               </button>
               <span className="entry-card-wrap">
-                <button type="button" className="entry-card" onClick={openTimePicker}>
+                <button type="button" className="entry-card" tabIndex={-1} aria-hidden="true">
                   <span className="entry-card-label">
                     <CalendarDays size={16} aria-hidden="true" />
                     Time
@@ -474,21 +492,7 @@ export function TransactionSheet({
                   </span>
                   <span className="entry-card-value">{timeLabel(when ?? Date.now())}</span>
                 </button>
-                <input
-                  ref={dateRef}
-                  type="datetime-local"
-                  tabIndex={-1}
-                  aria-hidden="true"
-                  value={inputDateTime(when ?? Date.now())}
-                  max={inputDateTime(Date.now())}
-                  onChange={(e) => {
-                    if (!e.target.value) return
-                    const [d, t] = e.target.value.split('T')
-                    const [y, m, dd] = d.split('-').map(Number)
-                    const [h, min] = (t ?? '00:00').split(':').map(Number)
-                    setWhen(Math.min(new Date(y, m - 1, dd, h, min).getTime(), Date.now()))
-                  }}
-                />
+                {timeInput}
               </span>
             </div>
 
@@ -542,9 +546,12 @@ export function TransactionSheet({
               <button type="button" className="key key-fn" onClick={() => key('back')} aria-label="Delete">
                 <Delete size={26} aria-hidden="true" />
               </button>
-              <button type="button" className="key key-fn" onClick={openTimePicker} aria-label="Pick date and time">
-                <CalendarDays size={24} aria-hidden="true" />
-              </button>
+              <span className="key-wrap">
+                <span className="key key-fn" aria-hidden="true">
+                  <CalendarDays size={24} aria-hidden="true" />
+                </span>
+                {timeInput}
+              </span>
               {['4', '5', '6'].map((n) => (
                 <button key={n} type="button" className="key" onClick={() => key(n)}>
                   {n}
