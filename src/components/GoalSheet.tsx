@@ -6,7 +6,7 @@ import { averagePayGap, paydayCategories, paydays } from '../period'
 import type { GoalPlan, SavingsGoal } from '../plans'
 import { goalStatus, payEveryFor } from '../savings'
 import { actions, newId, useStore } from '../store'
-import type { Currency } from '../types'
+import { onDebtPage, type Currency } from '../types'
 import { AccountGlyph } from './AccountGlyph'
 import { Sheet } from './Sheet'
 
@@ -162,7 +162,7 @@ export function GoalSheet({ open, goal, mode = 'date', onClose }: Props) {
         <fieldset className="field-group">
           <legend className="group-label">Kept in</legend>
           <div className="account-choices">
-            {accounts.map((a) => (
+            {accounts.filter((a) => !onDebtPage(a.type) || a.id === draft.accountId).map((a) => (
               <label key={a.id} className="account-choice">
                 <input type="radio" name="goal-account" checked={draft.accountId === a.id} onChange={() => set('accountId', a.id)} />
                 <AccountGlyph icon={a.icon} name={a.name} color={a.color} size={28} />

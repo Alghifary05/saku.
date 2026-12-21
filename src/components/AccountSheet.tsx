@@ -3,11 +3,11 @@ import { useState, useLayoutEffect } from 'react'
 import { SYMBOL, amountField, formatTyping, parseAmount } from '../format'
 import { CurrencySelect } from './CurrencySelect'
 import { actions, newId } from '../store'
-import { ACCOUNT_COLORS, TYPE_LABEL, TYPE_ORDER, type Account, type AccountIcon, type AccountType, type Currency } from '../types'
+import { ACCOUNT_COLORS, MONEY_TYPES, TYPE_LABEL, isDebt, type Account, type AccountIcon, type AccountType, type Currency } from '../types'
 import { AccountGlyph } from './AccountGlyph'
 import { Sheet } from './Sheet'
 
-const ICONS: AccountIcon[] = ['monogram', 'bank', 'wallet', 'phone', 'cash', 'piggy', 'chart', 'card', 'coins']
+const ICONS: AccountIcon[] = ['monogram', 'bank', 'wallet', 'phone', 'cash', 'piggy', 'chart', 'card', 'coins', 'bag']
 const ICON_LABEL: Record<AccountIcon, string> = {
   monogram: 'Initials',
   bank: 'Bank',
@@ -18,6 +18,7 @@ const ICON_LABEL: Record<AccountIcon, string> = {
   chart: 'Chart',
   card: 'Card',
   coins: 'Coins',
+  bag: 'Bag',
 }
 const DEFAULT_ICON: Record<AccountType, AccountIcon> = {
   bank: 'monogram',
@@ -26,6 +27,10 @@ const DEFAULT_ICON: Record<AccountType, AccountIcon> = {
   savings: 'piggy',
   investment: 'chart',
   credit: 'card',
+  paylater: 'bag',
+  loan: 'bank',
+  person: 'monogram',
+  owed: 'monogram',
 }
 
 function blank(): Account {
@@ -104,7 +109,7 @@ export function AccountSheet({ open, account, onClose }: Props) {
         <fieldset className="field-group">
           <legend className="group-label">Type</legend>
           <div className="choice-grid">
-            {TYPE_ORDER.map((t) => (
+            {MONEY_TYPES.map((t) => (
               <label key={t} className="choice">
                 <input
                   type="radio"
@@ -137,7 +142,7 @@ export function AccountSheet({ open, account, onClose }: Props) {
             />
           </div>
           <label className="field">
-            <span className="field-label">{draft.type === 'credit' ? 'Amount owed' : 'Balance'}</span>
+            <span className="field-label">{isDebt(draft.type) ? 'Amount owed' : 'Balance'}</span>
             <span className="amount-input">
               <span aria-hidden="true">{SYMBOL[draft.currency]}</span>
               <input inputMode="decimal" value={amount} onChange={(e) => setAmount(formatTyping(e.target.value, draft.currency))} placeholder="0" />

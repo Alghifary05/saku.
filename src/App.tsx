@@ -3,11 +3,11 @@ import { AccountSheet } from './components/AccountSheet'
 import { BalanceHeader } from './components/BalanceHeader'
 import { BudgetAlert } from './components/BudgetAlert'
 import { SettingsSheet } from './components/SettingsSheet'
-import { TransactionSheet } from './components/TransactionSheet'
+import { TransactionSheet, type TxPreset } from './components/TransactionSheet'
 import { TabBar, type TabId } from './components/TabBar'
 import { AccountsPage } from './pages/AccountsPage'
-import { BudgetPage } from './pages/BudgetPage'
-import { SavingsPage } from './pages/SavingsPage'
+import { DebtPage } from './pages/DebtPage'
+import { PlanPage, planView } from './pages/PlanPage'
 import { TransactionsPage } from './pages/TransactionsPage'
 import type { Transaction } from './transactions'
 import type { Account } from './types'
@@ -18,14 +18,14 @@ const noop = () => {}
 // That keeps the page and its two glass mirrors from rebuilding while an animation starts.
 const Accounts = memo(AccountsPage)
 const Transactions = memo(TransactionsPage)
-const Budget = memo(BudgetPage)
-const Savings = memo(SavingsPage)
+const Plan = memo(PlanPage)
+const Debt = memo(DebtPage)
 
 const ADD_LABEL: Record<TabId, string> = {
   accounts: 'Add account',
   transactions: 'Add transaction',
-  budget: 'Add budget',
-  savings: 'Add savings goal',
+  plan: 'Add budget or savings goal',
+  debt: 'Add debt',
 }
 
 function useScrolled(threshold: number) {
@@ -45,6 +45,7 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [txOpen, setTxOpen] = useState(false)
   const [editing, setEditing] = useState<Transaction | null>(null)
+  const [preset, setPreset] = useState<TxPreset | null>(null)
   const mainRef = useRef<HTMLElement>(null)
   const scrolled = useScrolled(24)
 
@@ -54,14 +55,23 @@ export default function App() {
   const openEdit = useCallback((account: Account) => setSheet({ open: true, account }), [])
   const editTx = useCallback((t: Transaction) => {
     setEditing(t)
+    setPreset(null)
     setTxOpen(true)
   }, [])
-  // The bottom + adds whatever the current tab is about. Budget and Savings keep their own sheets, so they get a nudge.
-  const [addNonce, setAddNonce] = useState({ budget: 0, savings: 0 })
+  // Pay and Borrow on a debt open the entry screen already filled in.
+  const startTx = useCallback((p: TxPreset) => {
+    setEditing(null)
+    setPreset(p)
+    // Let the debt sheet start closing first.
+    window.setTimeout(() => setTxOpen(true), 120)
+  }, [])
+  // The bottom + adds whatever the current tab is about. Plan and Debt keep their own sheets, so they get a nudge.
+  const [addNonce, setAddNonce] = useState({ plan: 0, debt: 0 })
   const onAdd = useCallback(() => {
     if (tab === 'accounts') openAdd()
     else if (tab === 'transactions') {
       setEditing(null)
+      setPreset(null)
       setTxOpen(true)
     } else setAddNonce((n) => ({ ...n, [tab]: n[tab] + 1 }))
   }, [tab, openAdd])
@@ -78,18 +88,20 @@ export default function App() {
     [tab],
   )
 
+  const openDebt = useCallback(() => selectTab('debt'), [selectTab])
+
   // The balance card is open on Accounts and floats up as a bubble everywhere else.
   const compact = tab !== 'accounts' || scrolled
 
   const render = (live: boolean) =>
     tab === 'accounts' ? (
-      <Accounts onEdit={live ? openEdit : noop} onAdd={live ? openAdd : noop} />
+      <Accounts onEdit={live ? openEdit : noop} onAdd={live ? openAdd : noop} onOpenDebt={live ? openDebt : noop} />
     ) : tab === 'transactions' ? (
       <Transactions onEdit={live ? editTx : noop} />
-    ) : tab === 'budget' ? (
-      <Budget live={live} addNonce={live ? addNonce.budget : 0} />
+    ) : tab === 'plan' ? (
+      <Plan live={live} addNonce={live ? addNonce.plan : 0} />
     ) : (
-      <Savings live={live} addNonce={live ? addNonce.savings : 0} />
+      <Debt live={live} addNonce={live ? addNonce.debt : 0} onTransaction={live ? startTx : undefined} />
     )
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const mirror = useMemo(() => <div className="page">{render(false)}</div>, [tab])
@@ -109,8 +121,13 @@ export default function App() {
         mirror={mirror}
       />
       <AccountSheet open={sheet.open} account={sheet.account} onClose={() => setSheet((s) => ({ ...s, open: false }))} />
-      <TransactionSheet open={txOpen} editing={editing} onClose={() => setTxOpen(false)} />
-      <BudgetAlert onOpen={() => selectTab('budget')} />
+      <TransactionSheet open={txOpen} editing={editing} preset={preset} onClose={() => setTxOpen(false)} />
+      <BudgetAlert
+        onOpen={() => {
+          planView.set('budget')
+          selectTab('plan')
+        }}
+      />
       <SettingsSheet open={settingsOpen} onClose={closeSettings} />
     </div>
   )

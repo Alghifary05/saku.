@@ -1,5 +1,5 @@
 import { convert } from './format'
-import type { Account, Settings } from './types'
+import { isDebt, type Account, type Settings } from './types'
 
 export function computeTotals(accounts: Account[], settings: Settings) {
   let own = 0
@@ -7,7 +7,7 @@ export function computeTotals(accounts: Account[], settings: Settings) {
   for (const a of accounts) {
     if (!a.includeInTotal) continue
     const v = convert(a.balance, a.currency, settings.displayCurrency, settings)
-    if (a.type === 'credit') owe += v
+    if (isDebt(a.type)) owe += v
     else own += v
   }
   return { own, owe, net: own - owe }

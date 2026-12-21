@@ -3,7 +3,7 @@ import { DEFAULT_CATEGORIES, type Category } from './categories'
 import { convert } from './format'
 import type { Transaction } from './transactions'
 import type { Budget, SavingsGoal } from './plans'
-import { type Account, type Settings, byOrder } from './types'
+import { type Account, type Settings, byOrder, isDebt } from './types'
 import { applyRules, learn, learnTitle, ruleKey, teaches, type Rule } from './rules'
 
 export interface State {
@@ -167,7 +167,7 @@ export function useStore(): State {
 /** Moves account balances by a transaction (sign 1) or takes it back out (sign -1). Samples never move balances. */
 function applyToAccounts(accounts: Account[], tx: Transaction, sign: 1 | -1): Account[] {
   if (tx.sample) return accounts
-  const move = (a: Account, delta: number) => ({ ...a, balance: a.type === 'credit' ? a.balance - sign * delta : a.balance + sign * delta })
+  const move = (a: Account, delta: number) => ({ ...a, balance: isDebt(a.type) ? a.balance - sign * delta : a.balance + sign * delta })
   // A transaction can be in another currency than its account: the account moves by the converted amount.
   const inAccount = (a: Account, v: number) => convert(v, tx.currency, a.currency, state.settings)
   return accounts.map((a) => {
@@ -198,7 +198,7 @@ export const actions = {
     let transactions = state.transactions
     if (old) {
       // What each version adds to the total, in the account's (new) currency. Card debt counts against it.
-      const worth = (a: Account) => (a.type === 'credit' ? -1 : 1) * convert(a.balance, a.currency, account.currency, state.settings)
+      const worth = (a: Account) => (isDebt(a.type) ? -1 : 1) * convert(a.balance, a.currency, account.currency, state.settings)
       const diff = worth(account) - worth(old)
       if (Math.abs(diff) >= (account.currency === 'IDR' ? 0.5 : 0.005)) {
         const adjustment: Transaction = {
