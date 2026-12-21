@@ -55,8 +55,8 @@ export function convert(value: number, from: Currency, to: Currency, rates: Rate
 /**
  * Turns whatever is in an amount field into a plain "1234.56" string.
  * Thousands follow the currency (1,234.56 for dollars, 1.234,56 for rupiah and euros), but the phone's keypad
- * may only offer the other mark. Saku never puts a separator at the end or before one or two digits, so a mark
- * that sits there was just typed as the decimal point.
+ * may only offer the other mark. Saku never puts a separator at the end, so a mark
+ * typed at the end is the decimal point.
  */
 export function canonicalAmount(text: string, currency: Currency): string {
   const { group, decimal } = CURRENCY_INFO[currency]
@@ -69,7 +69,9 @@ export function canonicalAmount(text: string, currency: Currency): string {
     frac = t.slice(di + 1)
   } else {
     const gi = t.lastIndexOf(group)
-    if (gi >= 0 && t.length - gi - 1 !== 3) {
+    // Only a mark typed at the very end is a decimal point: the field turns it into the currency's own decimal mark
+    // right away. One with digits after it is grouping, even when a digit was just added or deleted (5.555 → 5.5555 or 5.55).
+    if (gi >= 0 && gi === t.length - 1) {
       whole = t.slice(0, gi)
       frac = t.slice(gi + 1)
     }
